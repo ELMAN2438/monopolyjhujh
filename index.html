@@ -1,15 +1,9 @@
-Aquí tienes el código completo con el tablero ampliado a 56 casillas, el barrio
-real de La Marina del Prat Vermell / Carrer dels Motors 122-130 dentro del
-tablero, iluminación HDR soleada de Barcelona (RoomEnvironment), modelos .glb
-reales (ferrari.glb, ToyCar.glb, Soldier.glb, Xbot.glb) y físicas reales con
-cannon-es para dados, conos, tráfico y colisiones:
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>LA MERCÈ MONOPOLY · Marina del Prat Vermell 3D</title>
+<title>LA MERCÈ MONOPOLY · La Marina del Prat Vermell 3D</title>
 <script type="importmap">
 {
   "imports": {
@@ -28,75 +22,78 @@ cannon-es para dados, conos, tráfico y colisiones:
   --mc3:#ffd200;
   --mc4:#00d4c8;
   --glass:rgba(8, 22, 52, 0.88);
-  --glass-light:rgba(255, 255, 255, 0.96);
+  --glass-light:rgba(255, 255, 255, 0.95);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#5299d4 0%,#90c7ee 48%,#d2eaf8 100%);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;touch-action:none;user-select:none;color:#111}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#4c96d7 0%,#8ec7f0 50%,#d5ecfa 100%);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;touch-action:none;user-select:none;color:#111}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0;background:#000}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 #mindar-box{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:2;overflow:hidden}
 #ui{position:fixed;inset:0;z-index:10;pointer-events:none}
 #ui>*{pointer-events:auto}
 
-#hud{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:64px;display:flex;gap:6px;pointer-events:none!important}
+#hud{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:64px;display:flex;gap:5px;pointer-events:none!important}
 .chip{
-  flex:1;min-width:0;border-radius:12px;padding:5px 6px;font-size:11px;font-weight:700;
-  text-align:center;line-height:1.22;background:rgba(255,255,255,0.92);
+  flex:1;min-width:0;border-radius:11px;padding:4px 5px;font-size:10.5px;font-weight:700;
+  text-align:center;line-height:1.2;background:rgba(255,255,255,0.92);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  border:2px solid #999;box-shadow:0 4px 12px rgba(0,0,0,0.28);
+  border:2px solid #999;box-shadow:0 4px 12px rgba(0,0,0,0.26);
   transition:transform .25s ease, box-shadow .25s ease;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
 }
-.chip.active{background:#fff;transform:translateY(2px) scale(1.03);box-shadow:0 0 0 2px var(--mc3), 0 8px 18px rgba(0,0,0,0.38)}
-.chip .cname{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
-.chip .cmoney{font-size:13px;font-weight:800;color:#0b2a5b;margin-top:1px}
-.chip .cmeta{font-size:9px;color:#4a5568;font-weight:700;margin-top:1px}
+.chip.active{background:#fff;transform:translateY(2px) scale(1.03);box-shadow:0 0 0 2px var(--mc3), 0 8px 18px rgba(0,0,0,0.36)}
+.chip .cname{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.chip .cmoney{font-size:12.5px;font-weight:800;color:#0b2a5b;margin-top:1px}
+.chip .cmeta{font-size:8.5px;color:#4a5568;font-weight:700;margin-top:1px}
 
-#tools{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;gap:5px}
+#tools{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;gap:4px}
 .t{
-  width:50px;min-height:44px;border:1px solid rgba(255,255,255,0.24);border-radius:13px;
+  width:48px;min-height:42px;border:1px solid rgba(255,255,255,0.24);border-radius:12px;
   background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  color:#fff;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:3px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);transition:transform .12s, background .2s;
+  color:#fff;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:3px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.34);transition:transform .12s, background .2s;
 }
 .t:active{transform:scale(.92)}
-.t small{font-size:8px;line-height:1.05;margin-top:1px;opacity:.92;font-weight:700}
+.t small{font-size:7.8px;line-height:1.05;margin-top:1px;opacity:.92;font-weight:700}
 .t.on{background:linear-gradient(135deg,var(--mc2),#b00060);border-color:var(--mc3)}
 
 #panel{
-  position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  width:95%;max-width:540px;background:var(--glass-light);
+  position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:96%;max-width:520px;background:var(--glass-light);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border-radius:18px;padding:10px 12px;text-align:center;
-  border:2px solid rgba(255,255,255,0.85);
-  box-shadow:0 10px 30px rgba(0,0,0,0.38), inset 0 1px 0 #fff;
+  border-radius:16px;padding:7px 10px;text-align:center;
+  border:2px solid rgba(255,255,255,0.88);
+  box-shadow:0 10px 28px rgba(0,0,0,0.36), inset 0 1px 0 #fff;
 }
-#info{font-size:13px;color:#1b2436;margin-bottom:6px;line-height:1.3}
-#info .turn-title{font-weight:800;font-size:14px;color:var(--mc1)}
-#info .tile-pill{display:inline-block;background:#eef3fb;border:1px solid #cdd9ed;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;margin:3px 0;color:#0b2a5b}
-#info .rama-line{font-size:11px;color:#555;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-#info .badge{background:var(--mc1);color:var(--mc3);border-radius:6px;padding:1px 6px;font-weight:700;font-size:10.5px}
-#net-tag{display:none;background:#e0f7fa;color:#00695c;border:1px solid #80deea;border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:800;margin-left:5px}
+#panel-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#info{flex:1;font-size:12px;color:#1b2436;line-height:1.25;min-width:0}
+#info .turn-title{font-weight:800;font-size:13px;color:var(--mc1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#info .tile-pill{display:inline-block;background:#eef3fb;border:1px solid #cdd9ed;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin:2px 0;color:#0b2a5b}
+#info .rama-line{font-size:10.5px;color:#555;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+#info .badge{background:var(--mc1);color:var(--mc3);border-radius:6px;padding:1px 5px;font-weight:700;font-size:10px}
+#net-tag{display:none;background:#e0f7fa;color:#00695c;border:1px solid #80deea;border-radius:99px;padding:1px 7px;font-size:10px;font-weight:800;margin-left:4px}
+#btn-fold{width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;font-weight:900;cursor:pointer;flex-shrink:0}
 
-.btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:5px}
 .b{
   background:linear-gradient(180deg,#ff1493 0%, var(--mc2) 100%);
-  color:#fff;border:none;padding:9px 11px;border-radius:10px;font-size:12.5px;font-weight:800;
-  cursor:pointer;box-shadow:0 3px 0 #9c0054, 0 4px 10px rgba(230,0,126,0.28);
+  color:#fff;border:none;padding:7px 10px;border-radius:9px;font-size:12px;font-weight:800;
+  cursor:pointer;box-shadow:0 2.5px 0 #9c0054, 0 3px 8px rgba(230,0,126,0.25);
   transition:transform .1s, opacity .15s;
 }
 .b:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #9c0054}
 .b:disabled{background:#c5ccd6;color:#778191;box-shadow:none;cursor:default;opacity:.75}
-.b.sec{background:linear-gradient(180deg,#18468f 0%, var(--mc1) 100%);box-shadow:0 3px 0 #041026}
-.b.gold{background:linear-gradient(180deg,#ffe033 0%, #f0b400 100%);color:#111;box-shadow:0 3px 0 #a87b00}
-.b.teal{background:linear-gradient(180deg,#00c7bc 0%, #008e86 100%);box-shadow:0 3px 0 #005c57}
+.b.sec{background:linear-gradient(180deg,#18468f 0%, var(--mc1) 100%);box-shadow:0 2.5px 0 #041026}
+.b.gold{background:linear-gradient(180deg,#ffe033 0%, #f0b400 100%);color:#111;box-shadow:0 2.5px 0 #a87b00}
+.b.teal{background:linear-gradient(180deg,#00c7bc 0%, #008e86 100%);box-shadow:0 2.5px 0 #005c57}
 .b.pulse{animation:btnPulse 1.5s infinite}
-@keyframes btnPulse{0%,100%{box-shadow:0 3px 0 #9c0054,0 0 0 0 rgba(230,0,126,0.55)}50%{box-shadow:0 3px 0 #9c0054,0 0 0 8px rgba(230,0,126,0)}}
+@keyframes btnPulse{0%,100%{box-shadow:0 2.5px 0 #9c0054,0 0 0 0 rgba(230,0,126,0.55)}50%{box-shadow:0 2.5px 0 #9c0054,0 0 0 7px rgba(230,0,126,0)}}
 
 #log{
-  font-size:11px;color:#3d485c;min-height:30px;max-height:46px;overflow-y:auto;
-  text-align:left;margin-top:7px;padding:5px 8px;background:#f2f5fa;border-radius:9px;
-  border:1px solid #dfe6f2;line-height:1.35;cursor:pointer;
+  font-size:10.5px;color:#3d485c;min-height:24px;max-height:38px;overflow-y:auto;
+  text-align:left;margin-top:5px;padding:4px 7px;background:#f2f5fa;border-radius:8px;
+  border:1px solid #dfe6f2;line-height:1.3;cursor:pointer;
 }
+#panel.folded #log,#panel.folded .rama-line{display:none}
 
 #modal{display:none;position:absolute;inset:0;background:rgba(4,12,28,0.75);backdrop-filter:blur(5px);align-items:center;justify-content:center;z-index:30;padding:12px}
 .box{
@@ -138,7 +135,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg
 .tut-nav .b{flex:1;margin:0}
 
 #toast{
-  position:absolute;top:76px;left:50%;transform:translateX(-50%);
+  position:absolute;top:72px;left:50%;transform:translateX(-50%);
   background:rgba(7,27,61,0.94);color:#fff;padding:8px 16px;border-radius:99px;
   font-size:12.5px;font-weight:700;display:none;pointer-events:none!important;
   max-width:88%;text-align:center;border:1.5px solid var(--mc3);box-shadow:0 6px 20px rgba(0,0,0,0.4);
@@ -159,7 +156,7 @@ setTimeout(()=>{const b=document.getElementById('boot');if(b&&b.dataset.ok!=='1'
 </script>
 </head>
 <body>
-<div id="boot"><div class="spinner"></div><div>Cargando físicas 3D, modelos .glb y La Marina del Prat Vermell…</div></div>
+<div id="boot"><div class="spinner"></div><div>Construyendo andenes, ciclorruta, semáforos y c/ dels Motors 122…</div></div>
 <video id="cam" playsinline webkit-playsinline muted autoplay></video>
 <canvas id="gl"></canvas>
 <div id="mindar-box"></div>
@@ -169,6 +166,7 @@ setTimeout(()=>{const b=document.getElementById('boot');if(b&&b.dataset.ok!=='1'
   <div id="hud"></div>
   <div id="tools">
     <button class="t on" id="m3d" title="Vista 3D">🎲<small>3D</small></button>
+    <button class="t" id="vcam" title="Cambiar Vista Tablero / Calle">🏙️<small>Calle</small></button>
     <button class="t" id="mcam" title="AR Cámara">📷<small>AR Cam</small></button>
     <button class="t" id="mmrk" title="AR Marcador">📍<small>Marcador</small></button>
     <button class="t" id="mxr" style="display:none" title="AR Suelo WebXR">🥽<small>AR Suelo</small></button>
@@ -183,7 +181,10 @@ setTimeout(()=>{const b=document.getElementById('boot');if(b&&b.dataset.ok!=='1'
   <div id="ar-hint"></div>
 
   <div id="panel">
-    <div id="info">Institut Mare de Déu de la Mercè · c/ dels Motors 122-130</div>
+    <div id="panel-top">
+      <div id="info">Institut Mare de Déu de la Mercè · c/ dels Motors 122-130</div>
+      <button id="btn-fold" title="Plegar / Desplegar panel">▾</button>
+    </div>
     <div class="btn-row">
       <button class="b pulse" id="btn-roll" disabled>🎲 Tirar</button>
       <button class="b gold" id="btn-buy" disabled>Comprar</button>
@@ -192,7 +193,7 @@ setTimeout(()=>{const b=document.getElementById('boot');if(b&&b.dataset.ok!=='1'
       <button class="b teal" id="btn-bag" disabled>🎒 Mochila</button>
       <button class="b sec" id="btn-trade" disabled>🤝 Trato</button>
       <button class="b gold" id="btn-skill" style="display:none">⚡ Habilidad</button>
-      <button class="b gold" id="btn-jail" style="display:none">🔓 Salir de Dirección</button>
+      <button class="b gold" id="btn-jail" style="display:none">🔓 Salir</button>
     </div>
     <div id="log" title="Pulsa para ver historial completo"></div>
   </div>
@@ -213,6 +214,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 let tt;
 function toast(s,ms=3200){const e=$('toast');e.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms)}
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+$('btn-fold').onclick=()=>{const p=$('panel');p.classList.toggle('folded');$('btn-fold').textContent=p.classList.contains('folded')?'▴':'▾'};
 
 let activeCamera=null;
 function floatText(txt, color='#ffd200', worldPos=null){
@@ -233,11 +235,7 @@ const SFX={
   ac:null, muted:false,
   init(){
     if(this.muted)return null;
-    try{
-      if(!this.ac)this.ac=new(window.AudioContext||window.webkitAudioContext)();
-      if(this.ac.state==='suspended')this.ac.resume();
-      return this.ac;
-    }catch(e){return null}
+    try{if(!this.ac)this.ac=new(window.AudioContext||window.webkitAudioContext)();if(this.ac.state==='suspended')this.ac.resume();return this.ac}catch(e){return null}
   },
   tone(f,d=.12,type='sine',vol=.12,delay=0,fEnd=null){
     const c=this.init();if(!c)return;
@@ -260,7 +258,6 @@ const SFX={
   click(){this.tone(720,.045,'triangle',.07,0,480)},
   diceTick(v=1){this.tone(180+Math.random()*160,.045,'triangle',Math.min(.14,.04*v));this.noise(.03,.04*Math.min(2,v),0,1400)},
   diceLand(){this.tone(130,.12,'triangle',.14,0,60);this.noise(.06,.07,0,600)},
-  horn(){this.tone(440,.08,'sawtooth',.06,0);this.tone(554,.12,'sawtooth',.06,.04)},
   step(s){this.tone(420+(s%8)*35,.06,'triangle',.085,0,500+(s%8)*35)},
   coin(){this.tone(988,.08,'sine',.13,0);this.tone(1319,.18,'sine',.14,.07)},
   buy(){[523,659,784,1046].forEach((f,i)=>this.tone(f,.16,'triangle',.11,i*.06))},
@@ -287,7 +284,7 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.setClearColor(0x000000,0);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=1.08;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.xr.enabled=true;
@@ -295,24 +292,23 @@ renderer.xr.enabled=true;
 const scene=new THREE.Scene();
 const pmrem=new THREE.PMREMGenerator(renderer);
 const envRT=pmrem.fromScene(new RoomEnvironment(),0.04);
-scene.environment=envRT.texture; // Reflejos HDR reales en cristales y carrocerías
+scene.environment=envRT.texture;
 
 const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.05,350);
 activeCamera=camera;
 
-// Iluminación día soleado mediterráneo de Barcelona
-scene.add(new THREE.HemisphereLight(0xdef2ff,0x495c70,0.95));
-const sun=new THREE.DirectionalLight(0xfff4dd,2.65);
+scene.add(new THREE.HemisphereLight(0xe4f3ff,0x526375,0.95));
+const sun=new THREE.DirectionalLight(0xfff4de,2.65);
 sun.position.set(11,22,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005;
 const dCam=11.5;
 sun.shadow.camera.left=-dCam;sun.shadow.camera.right=dCam;sun.shadow.camera.top=dCam;sun.shadow.camera.bottom=-dCam;
 sun.shadow.camera.near=1;sun.shadow.camera.far=55;
 scene.add(sun);scene.add(sun.target);
-const bounceLight=new THREE.DirectionalLight(0xa3d1ff,0.55);bounceLight.position.set(-10,8,-9);scene.add(bounceLight);
+const bounceLight=new THREE.DirectionalLight(0xaad4ff,0.55);bounceLight.position.set(-10,8,-9);scene.add(bounceLight);
 
 const root=new THREE.Group();scene.add(root);
 const shadowFloor=new THREE.Mesh(new THREE.PlaneGeometry(28,28),new THREE.ShadowMaterial({opacity:0.35}));
-shadowFloor.rotation.x=-Math.PI/2;shadowFloor.position.y=-0.46;shadowFloor.receiveShadow=true;root.add(shadowFloor);
+shadowFloor.rotation.x=-Math.PI/2;shadowFloor.position.y=-0.52;shadowFloor.receiveShadow=true;root.add(shadowFloor);
 
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
@@ -327,18 +323,18 @@ world.broadphase=new CANNON.SAPBroadphase(world);
 world.allowSleep=true;
 const physMatDefault=new CANNON.Material('def');
 const physMatDie=new CANNON.Material('die');
-world.addContactMaterial(new CANNON.ContactMaterial(physMatDefault,physMatDie,{friction:0.35,restitution:0.44}));
-world.addContactMaterial(new CANNON.ContactMaterial(physMatDie,physMatDie,{friction:0.3,restitution:0.5}));
+world.addContactMaterial(new CANNON.ContactMaterial(physMatDefault,physMatDie,{friction:0.38,restitution:0.42}));
+world.addContactMaterial(new CANNON.ContactMaterial(physMatDie,physMatDie,{friction:0.3,restitution:0.48}));
 
-// Suelo del tablero y muros invisibles en el borde del tablero para que nada salga volando fuera
-const groundBody=new CANNON.Body({mass:0,material:physMatDefault,shape:new CANNON.Box(new CANNON.Vec3(9.0,0.5,9.0)),position:new CANNON.Vec3(0,-0.485,0)});
-world.addBody(groundBody);
-[[0,2.5,8.85,9,2.5,0.2],[0,2.5,-8.85,9,2.5,0.2],[8.85,2.5,0,0.2,2.5,9],[-8.85,2.5,0,0.2,2.5,9]].forEach(([x,y,z,hx,hy,hz])=>{
-  world.addBody(new CANNON.Body({mass:0,material:physMatDefault,shape:new CANNON.Box(new CANNON.Vec3(hx,hy,hz)),position:new CANNON.Vec3(x,y,z)}));
-});
-const physPairs=[]; // {mesh, body} dinámicos
-function addStaticCollider(x,y,z,hx,hy,hz){
-  world.addBody(new CANNON.Body({mass:0,material:physMatDefault,shape:new CANNON.Box(new CANNON.Vec3(hx,hy,hz)),position:new CANNON.Vec3(x,y,z)}));
+// Suelo físico de la plaza de dados (y = 0.055) y pared de la rotonda para que los dados reboten dentro de su plaza
+world.addBody(new CANNON.Body({mass:0,material:physMatDefault,shape:new CANNON.Box(new CANNON.Vec3(9.0,0.5,9.0)),position:new CANNON.Vec3(0,-0.445,0)}));
+const ARENA_X=0, ARENA_Z=5.05, ARENA_R=1.36;
+for(let a=0;a<12;a++){
+  const ang=a*(Math.PI*2/12);
+  const wx=ARENA_X+Math.cos(ang)*ARENA_R, wz=ARENA_Z+Math.sin(ang)*ARENA_R;
+  const wall=new CANNON.Body({mass:0,material:physMatDefault,shape:new CANNON.Box(new CANNON.Vec3(0.42,0.5,0.12)),position:new CANNON.Vec3(wx,0.45,wz)});
+  wall.quaternion.setFromEuler(0,-ang+Math.PI/2,0);
+  world.addBody(wall);
 }
 
 /* ============ TEXTURAS Y MATERIALES PBR REALISTAS ============ */
@@ -361,11 +357,11 @@ const mat=(c,opts={})=>{
 const mesh=(geo,c,x=0,y=0,z=0,opts={})=>{const m=new THREE.Mesh(geo,mat(c,opts));m.position.set(x,y,z);m.castShadow=opts.cs!==false;m.receiveShadow=opts.rs!==false;return m};
 const Box=(w,h,d,c,x,y,z,o)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,o);
 const Cyl=(r,h,c,x,y,z,rx=0,rz=0,o)=>{const m=mesh(new THREE.CylinderGeometry(r,r,h,18),c,x,y,z,o);m.rotation.set(rx,0,rz);return m};
-const Sph=(r,c,x,y,z,o)=>mesh(new THREE.SphereGeometry(r,16,12),c,x,y,z,o);
+const Sph=(r,c,x,y,z,o)=>mesh(new THREE.SphereGeometry(r,14,10),c,x,y,z,o);
 const Cone=(r,h,c,x,y,z,seg=16,o)=>mesh(new THREE.ConeGeometry(r,h,seg),c,x,y,z,o);
 
 function plane(w,h,map,y,parent,rx=true){
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,transparent:true,roughness:0.78,metalness:0.04}));
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,transparent:true,roughness:0.82,metalness:0.04}));
   m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=rx;parent.add(m);return m;
 }
 function wrap(g,text,x,y,maxW,lh){
@@ -376,9 +372,20 @@ function wrap(g,text,x,y,maxW,lh){
 const glyphs={};
 const glyph=(ch,col)=>glyphs[ch+col]||(glyphs[ch+col]=canvasTex(128,128,g=>{g.fillStyle=col;g.font='bold 112px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,64,68)}));
 
+const texAsphalt=canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#2f353b';g.fillRect(0,0,w,h);
+  for(let i=0;i<2400;i++){g.fillStyle=i%2?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.09)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+});
+const texPanot=canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#cfc9bc';g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(80,75,65,0.18)';g.lineWidth=2;
+  for(let y=0;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+  for(let x=0;x<w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
+  for(let i=0;i<800;i++){g.fillStyle='rgba(0,0,0,0.03)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+});
 const texConcrete=canvasTex(256,256,(g,w,h)=>{
-  g.fillStyle='#cdc6b9';g.fillRect(0,0,w,h);
-  for(let i=0;i<1800;i++){g.fillStyle=i%2?'rgba(0,0,0,0.06)':'rgba(255,255,255,0.06)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  g.fillStyle='#cbc4b7';g.fillRect(0,0,w,h);
+  for(let i=0;i<1500;i++){g.fillStyle=i%2?'rgba(0,0,0,0.05)':'rgba(255,255,255,0.05)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
   g.strokeStyle='rgba(70,65,58,0.22)';g.lineWidth=2;
   for(let y=0;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
   for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
@@ -397,13 +404,13 @@ const texWindowBand=canvasTex(512,96,(g,w,h)=>{
   for(let x=32;x<w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
 });
 const texFacade=canvasTex(256,256,(g,w,h)=>{
-  g.fillStyle='#e5ded2';g.fillRect(0,0,w,h);
-  for(let y=16;y<h-16;y+=34){
-    g.fillStyle='#cfc6b7';g.fillRect(0,y+22,w,6); // Balcón corrido
-    for(let x=14;x<w-14;x+=28){
-      g.fillStyle='#2b4c70';g.fillRect(x,y,18,20);
-      g.fillStyle='rgba(255,255,255,0.28)';g.fillRect(x+2,y+2,7,13);
-      g.strokeStyle='#9e9588';g.lineWidth=2;g.strokeRect(x,y,18,20);
+  g.fillStyle='#e8e1d5';g.fillRect(0,0,w,h);
+  for(let y=18;y<h-16;y+=44){
+    g.fillStyle='#cfc5b4';g.fillRect(0,y+28,w,6);
+    for(let x=16;x<w-16;x+=40){
+      g.fillStyle='#2b4c70';g.fillRect(x,y,24,24);
+      g.fillStyle='rgba(255,255,255,0.28)';g.fillRect(x+3,y+3,8,16);
+      g.strokeStyle='#9e9588';g.lineWidth=2;g.strokeRect(x,y,24,24);
     }
   }
 });
@@ -416,7 +423,7 @@ const texWood=canvasTex(128,128,(g,w,h)=>{
   for(let y=0;y<h;y+=6){g.fillStyle=y%12?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.14)';g.fillRect(0,y,w,4)}
 });
 
-/* ============ CARGADOR DE MODELOS 3D REALES (.GLB) CON FALLBACK ============ */
+/* ============ MODELOS 3D REALES (.GLB) ============ */
 const gltfLoader=new GLTFLoader();
 const draco=new DRACOLoader();
 draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
@@ -495,7 +502,6 @@ const S=(name,icon)=>({type:'station',name,price:200,icon});
 const U=(name,kind)=>({type:'util',name,price:150,kind});
 const CH=()=>({type:'chest',name:'Chat de Classe'}), SU=()=>({type:'chance',name:'Avisos del Profe'});
 
-/* 56 CASILLAS CANON DEL INSTITUT MARE DE DÉU DE LA MERCÈ Y LA MARINA DEL PRAT VERMELL */
 const TILES=[
   {type:'go',name:'Inicio · c/ Motors 122'},
   P('PFI · Fabricació Mecànica',60,'brown'),
@@ -557,7 +563,7 @@ const TILES=[
   SU(),
   P('FP Dual SEAT / Red Hat & Erasmus+',420,'dblue')
 ];
-const N_TILES=TILES.length; // 56
+const N_TILES=TILES.length;
 
 /* ============ MOTOR ONLINE DUAL-STACK (MQTT + PUERTO 443 HTTPS NTFY) ============ */
 const BROKERS=[
@@ -671,7 +677,7 @@ function applyRemoteState(s){
         if(steps>0&&steps<=14)(async()=>{
           for(let k=0;k<steps;k++){
             const from=(oldPos+k)%N_TILES, to=(from+1)%N_TILES, a=tokenPos(p,from), b=tokenPos(p,to);
-            await tween(115,u=>p.tok.position.set(a.x+(b.x-a.x)*u,.1+Math.sin(u*Math.PI)*.35,a.z+(b.z-a.z)*u));
+            await tween(115,u=>p.tok.position.set(a.x+(b.x-a.x)*u,.11+Math.sin(u*Math.PI)*.35,a.z+(b.z-a.z)*u));
             SFX.step(k);
           }
         })();
@@ -689,7 +695,6 @@ function applyRemoteState(s){
   ui();
 }
 
-/* ============ CARTAS DE ROLEPLAY Y EFECTOS ============ */
 const dar=async(p,n)=>{p.money+=n;coin(p,n);ui();syncState()};
 const quitar=(p,n)=>pay(p,-1,n);
 const irA=async(p,n)=>{const d=(n-p.pos+N_TILES)%N_TILES;if(d)await moveTo(p,d);await land(p)};
@@ -868,7 +873,7 @@ async function controlTiempo(p,sum){
   if(r===2)return sum;p.tiempo=false;return r===0?sum+1:Math.max(2,sum-1);
 }
 
-/* ============ GEOMETRÍA DEL TABLERO GIGANTE DE 56 CASILLAS (18.2 × 18.2) ============ */
+/* ============ GEOMETRÍA DEL TABLERO (56 CASILLAS, SUELO BASE POR DEBAJO DE Y=0) ============ */
 function tileGeo(i){
   const s=Math.floor(i/14), k=i%14, corner=k===0;
   const a=corner?7.775:(6.3-1.05*(k-1));
@@ -879,14 +884,14 @@ function tileGeo(i){
 
 function tileTex(t,corner,w,h){
   return canvasTex(w,h,g=>{
-    const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,corner?'#fff7db':'#f8fbf4');grad.addColorStop(1,'#e2ecd8');
-    g.fillStyle=grad;g.fillRect(0,0,w,h);g.strokeStyle='#152238';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);
+    const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,corner?'#fff9e6':'#ffffff');grad.addColorStop(1,'#edf4e4');
+    g.fillStyle=grad;g.fillRect(0,0,w,h);g.strokeStyle='#0f1d36';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
     g.textAlign='center';g.textBaseline='middle';
-    const T=(s,x,y,sz,col,ww)=>{g.font=`bold ${sz}px 'Segoe UI',Arial`;g.fillStyle=col||'#111';ww?wrap(g,s,x,y,ww,sz*1.12):g.fillText(s,x,y)};
-    if(corner){const L={go:['INICIO','c/ Motors 122 · €200','#c62828'],jail:['DIRECCIÓ','Jefatura Estudis','#e65100'],park:['PATIO','Pista La Mercè','#2e7d32'],gojail:['¡PILLADO!','A Direcció','#b71c1c']}[t.type];g.fillStyle='rgba(255,255,255,0.55)';g.fillRect(20,20,w-40,h-40);T(L[0],w/2,84,60,L[2]);T(L[1],w/2,h-56,30,'#152238');return}
-    if(t.type==='prop'){g.fillStyle=GROUPS[t.group];g.fillRect(8,8,w-16,88);g.fillStyle='rgba(255,255,255,0.22)';g.fillRect(8,8,w-16,24);g.strokeStyle='#152238';g.lineWidth=6;g.strokeRect(8,8,w-16,88);T(t.name,w/2,152,28,'#111',w-22);g.fillStyle='#152238';g.fillRect(28,h-66,w-56,46);T('€'+t.price,w/2,h-42,34,'#ffd200')}
-    else if(t.type==='chance'||t.type==='chest')T(t.name.toUpperCase(),w/2,64,30,t.type==='chance'?'#d81b8a':'#1565c0',w-22);
-    else{T(t.name,w/2,64,27,'#111',w-22);const pr=t.price||t.amount;if(pr){g.fillStyle='#152238';g.fillRect(32,h-64,w-64,44);T('€'+pr,w/2,h-41,34,'#ffd200')}}
+    const T=(s,x,y,sz,col,ww)=>{g.font=`900 ${sz}px 'Segoe UI',Arial`;g.fillStyle=col||'#0f172a';ww?wrap(g,s,x,y,ww,sz*1.12):g.fillText(s,x,y)};
+    if(corner){const L={go:['INICIO','c/ Motors 122 · €200','#c62828'],jail:['DIRECCIÓ','Jefatura Estudis','#e65100'],park:['PATIO','Pista La Mercè','#2e7d32'],gojail:['¡PILLADO!','A Direcció','#b71c1c']}[t.type];g.fillStyle='rgba(255,255,255,0.6)';g.fillRect(22,22,w-44,h-44);T(L[0],w/2,84,62,L[2]);T(L[1],w/2,h-56,31,'#0f1d36');return}
+    if(t.type==='prop'){g.fillStyle=GROUPS[t.group];g.fillRect(10,10,w-20,92);g.fillStyle='rgba(255,255,255,0.25)';g.fillRect(10,10,w-20,24);g.strokeStyle='#0f1d36';g.lineWidth=6;g.strokeRect(10,10,w-20,92);T(t.name,w/2,160,31,'#0f172a',w-24);g.fillStyle='#0f1d36';g.fillRect(26,h-70,w-52,50);T('€'+t.price,w/2,h-44,37,'#ffd200')}
+    else if(t.type==='chance'||t.type==='chest')T(t.name.toUpperCase(),w/2,68,32,t.type==='chance'?'#d81b8a':'#1565c0',w-24);
+    else{T(t.name,w/2,68,30,'#0f172a',w-24);const pr=t.price||t.amount;if(pr){g.fillStyle='#0f1d36';g.fillRect(28,h-68,w-56,48);T('€'+pr,w/2,h-43,36,'#ffd200')}}
   });
 }
 
@@ -905,79 +910,140 @@ function icon(type){
   return g;
 }
 
-/* Base física del tablero (18.1 × 18.1) */
-root.add(Box(18.0,.48,18.0,'#3b271c',0,-.24,0,{map:texWood,r:.55,m:.15}));
-root.add(Box(17.75,.14,17.75,'#0a2146',0,-.03,0,{r:.45,m:.2}));
-root.add(Box(18.12,.09,18.12,'#d4af37',0,-.02,0,{r:.28,m:.72}));
+/* Base del tablero hundida por debajo de y=0 para que NUNCA tape carreteras ni aceras */
+root.add(Box(18.0,.46,18.0,'#3b271c',0,-.26,0,{map:texWood,r:.55,m:.15}));
+root.add(Box(17.75,.12,17.75,'#15253d',0,-.08,0,{r:.5,m:.2}));
+root.add(Box(18.14,.08,18.14,'#d4af37',0,-.04,0,{r:.28,m:.72}));
 
-/* PLANO URBANÍSTICO REAL DE LA MARINA DEL PRAT VERMELL DENTRO DEL TABLERO (13.65 × 13.65) */
-plane(13.65,13.65,canvasTex(2048,2048,(g,w,h)=>{
-  // Acera realista panot de Barcelona
-  g.fillStyle='#c4bfb3';g.fillRect(0,0,w,h);
+/* Capa base de asfalto realista en todo el interior (y = 0.005) */
+root.add(Box(13.66,0.03,13.66,'#2f353b',0,-0.01,0,{map:texAsphalt,r:.9,m:.02}));
 
-  // Parques del barrio: Parc de la Marina (Oeste) + Jardins c/ Foc (Norte)
-  g.fillStyle='#4b793b';
-  g.fillRect(w*0.02,h*0.18,w*0.18,h*0.44);
-  g.fillRect(w*0.24,h*0.02,w*0.24,h*0.12);
-  // Caminos de albero en el parque
-  g.strokeStyle='#d6c5a3';g.lineWidth=18;
-  g.beginPath();g.moveTo(w*0.03,h*0.4);g.lineTo(w*0.19,h*0.4);g.stroke();
-  g.beginPath();g.moveTo(w*0.11,h*0.2);g.lineTo(w*0.11,h*0.6);g.stroke();
+/* ============ CARRETERAS, ACERAS ELEVADAS 3D (ANDENES), CICLORRUTA Y PASOS DE CEBRA ============ */
+const urban=new THREE.Group();root.add(urban);
 
-  // Passeig de la Zona Franca (Este, x=0.73) — Gran avenida de 4 carriles con mediana verde
-  g.fillStyle='#2c333a';g.fillRect(w*0.68,0,w*0.11,h);
-  g.fillStyle='#4f7c40';g.fillRect(w*0.73,0,w*0.012,h);
-  // Carrer de la Metal·lúrgia (Oeste, x=0.22)
-  g.fillStyle='#313840';g.fillRect(w*0.20,0,w*0.06,h);
-  // Carrer del Foc (Norte, z=0.22)
-  g.fillStyle='#313840';g.fillRect(0,h*0.20,w,h*0.065);
-  // Carrer dels Motors (Sur delante del Mercè, z=0.71)
-  g.fillStyle='#2d343b';g.fillRect(0,h*0.69,w,h*0.075);
+function sidewalkBlock(x1,z1,x2,z2,topCol='#cfc9bc',usePanot=true){
+  const w=x2-x1, d=z2-z1, cx=(x1+x2)/2, cz=(z1+z2)/2;
+  // Bordillo ligeramente más ancho y oscuro + acera elevada a y = 0.05
+  urban.add(Box(w+0.04,0.045,d+0.04,'#8f8a80',cx,0.0225,cz,{r:.85}));
+  urban.add(Box(w,0.05,d,topCol,cx,0.026,cz,usePanot?{map:texPanot,r:.82}:{r:.88}));
+}
 
-  // Carril bici rojo típico de Barcelona junto al Instituto y Pg. Zona Franca
-  g.strokeStyle='#913232';g.lineWidth=10;
-  g.strokeRect(w*0.265,h*0.27,w*0.41,h*0.415);
+// 9 manzanas urbanas elevadas (y = 0.05) dejando las 4 carreteras limpias en asfalto (y = 0.005)!
+// Carrer dels Motors: z = +2.30..+3.40 | Carrer del Foc: z = -3.35..-2.35
+// Pg. Zona Franca: x = +2.40..+3.70 | c/ Metal·lúrgia: x = -3.65..-2.65
+sidewalkBlock(-6.8,-6.8,-3.65,-3.35); // NW Residencial
+sidewalkBlock(-2.65,-6.8,2.4,-3.35);  // N-Centro Comercios + Pisos
+sidewalkBlock(3.7,-6.8,6.8,-3.35);    // NE Metro L10S Foc
+sidewalkBlock(-6.8,-2.35,-3.65,2.30,'#4e7a3d',false); // W Parc de la Marina (césped)
+sidewalkBlock(-2.65,-2.35,2.4,2.30);  // CENTRO: Institut Mare de Déu de la Mercè
+sidewalkBlock(3.7,-2.35,6.8,2.30);    // E ITV Applus+ Motors
+sidewalkBlock(-6.8,3.4, -3.65,6.8);   // SW Edificio Garbí + Parking
+sidewalkBlock(-2.65,3.4,2.4,6.8);     // S-Centro Plaza / Rotonda Dados + Cartas
+sidewalkBlock(3.7,3.4,6.8,6.8);       // SE Banc dels Aliments
 
-  // Líneas de carriles blancas discontinuas
-  g.strokeStyle='#edf1f5';g.lineWidth=3.5;g.setLineDash([22,18]);
-  g.beginPath();g.moveTo(0,h*0.727);g.lineTo(w,h*0.727);g.stroke();
-  g.beginPath();g.moveTo(0,h*0.232);g.lineTo(w,h*0.232);g.stroke();
-  g.beginPath();g.moveTo(w*0.23,0);g.lineTo(w*0.23,h);g.stroke();
-  g.beginPath();g.moveTo(w*0.705,0);g.lineTo(w*0.705,h);g.stroke();
-  g.beginPath();g.moveTo(w*0.765,0);g.lineTo(w*0.765,h);g.stroke();
-  g.setLineDash([]);
+// Mediana verde elevada en Passeig de la Zona Franca (x = +3.05)
+[[-6.6,-3.55],[-2.15,2.10],[3.6,6.6]].forEach(([z1,z2])=>{
+  urban.add(Box(0.18,0.055,z2-z1,'#4d7c3d',3.05,0.028,(z1+z2)/2,{r:.85}));
+});
 
-  // Pasos de peatones reales en Carrer dels Motors, c/ Foc y Pg. Zona Franca
-  g.fillStyle='#f4f7fa';
-  for(let x=w*0.42;x<w*0.52;x+=14)g.fillRect(x,h*0.692,8,72);
-  for(let x=w*0.42;x<w*0.52;x+=14)g.fillRect(x,h*0.202,8,62);
-  for(let y=h*0.44;y<h*0.54;y+=14)g.fillRect(w*0.682,y,106,8);
-
-  // Recinto central del Institut Mare de Déu de la Mercè (c/ Motors 122-130)
-  g.fillStyle='#4b753a';g.fillRect(w*0.275,h*0.28,w*0.395,h*0.395);
-  g.fillStyle='#cfc8bb';g.fillRect(w*0.292,h*0.297,w*0.361,h*0.361);
-
-  // Pista poliesportiva del Mercè
-  g.fillStyle='#245e4f';g.fillRect(w*0.308,h*0.415,w*0.142,h*0.11);
-  g.strokeStyle='#f5f7fa';g.lineWidth=3.5;g.strokeRect(w*0.313,h*0.42,w*0.132,h*0.10);
-  g.beginPath();g.moveTo(w*0.379,h*0.42);g.lineTo(w*0.379,h*0.52);g.stroke();
-  g.beginPath();g.arc(w*0.379,h*0.47,16,0,7);g.stroke();
-
-  // Asfalto ITV Applus+ Motors (justo al lado del instituto, en Pg. Zona Franca / Motors)
-  g.fillStyle='#434b53';g.fillRect(w*0.80,h*0.28,w*0.17,h*0.39);
-  g.strokeStyle='#f5b000';g.lineWidth=3;
-  for(let y=h*0.32;y<h*0.64;y+=28){g.beginPath();g.moveTo(w*0.82,y);g.lineTo(w*0.92,y);g.stroke()}
-
-  // Plaza frontal de c/ Motors para Dados y Mazos (donde rebotan los dados con físicas)
-  g.fillStyle='#dbd4c7';g.fillRect(w*0.28,h*0.79,w*0.39,h*0.18);
-  g.strokeStyle='#91887b';g.lineWidth=5;g.strokeRect(w*0.28,h*0.79,w*0.39,h*0.18);
-
-  // Grano realista de pavimento
-  for(let i=0;i<4000;i++){
-    g.fillStyle=i%2?'rgba(0,0,0,0.04)':'rgba(255,255,255,0.04)';
-    g.fillRect(Math.random()*w,Math.random()*h,3,3);
+// Líneas viales blancas en las carreteras (y = 0.009)
+function roadDash(x,z,len,horiz=true){
+  for(let p=-len/2+0.25;p<len/2-0.2;p+=0.55){
+    urban.add(Box(horiz?0.26:0.04,0.008,horiz?0.04:0.26,'#edf2f7',horiz?x+p:x,0.009,horiz?z:z+p,{cs:false}));
   }
-}),.012,root);
+}
+roadDash(0,2.85,13.4,true); roadDash(0,-2.85,13.4,true);
+roadDash(-3.15,0,13.4,false); roadDash(2.72,0,13.4,false); roadDash(3.38,0,13.4,false);
+
+// Pasos de cebra en relieve 3D (y = 0.011) en los 4 cruces principales
+function crosswalk(cx,cz,horiz=true,span=0.95){
+  for(let o=-span/2+0.08;o<=span/2-0.08;o+=0.16){
+    urban.add(Box(horiz?0.42:0.08,0.01,horiz?0.08:0.42,'#f8fafc',horiz?cx:cx+o,0.01,horiz?cz+o:cz,{cs:false}));
+  }
+}
+[[-3.15,2.85],[3.05,2.85],[3.05,-2.85],[-3.15,-2.85]].forEach(([ix,iz])=>{
+  crosswalk(ix-0.75,iz,true,0.86); crosswalk(ix+0.75,iz,true,0.86);
+  crosswalk(ix,iz-0.75,false,0.86); crosswalk(ix,iz+0.75,false,0.86);
+});
+
+// CICLORRUTA SEPARADA EN RELIEVE 3D (roja/verde) CON BOLARDOS DE PROTECCIÓN
+(function buildBikeLane(){
+  // Tramo Sur (Carrer dels Motors junto al Mercè, z = 2.15) y Tramo Este (Pg. Zona Franca, x = 2.25)
+  urban.add(Box(4.75,0.056,0.26,'#b93838',-0.12,0.028,2.15,{r:.75}));
+  urban.add(Box(0.26,0.056,4.65,'#2e7d54',2.25,0.028,-0.02,{r:.75}));
+  // Bolardos flexibles blancos/amarillos separando la ciclorruta de la calzada
+  for(let x=-2.3;x<=2.1;x+=0.55)urban.add(Cyl(0.022,0.14,'#ffd200',x,0.12,2.27));
+  for(let z=-2.1;z<=2.0;z+=0.55)urban.add(Cyl(0.022,0.14,'#ffd200',2.37,0.12,z));
+
+  // Bicicletas y patinetes eléctricos circulando por la ciclorruta
+  function makeBike(col='#00d4c8', isScooter=false){
+    const g=new THREE.Group();
+    g.add(Cyl(0.05,0.02,'#111',-0.08,0.05,0,Math.PI/2),Cyl(0.05,0.02,'#111',0.08,0.05,0,Math.PI/2));
+    if(isScooter){
+      g.add(Box(0.18,0.02,0.05,'#263238',0,0.055,0),Cyl(0.012,0.16,'#cfd8dc',0.07,0.14,0),Box(0.02,0.02,0.08,'#111',0.07,0.22,0));
+    }else{
+      g.add(Box(0.16,0.025,0.03,col,0,0.08,0),Cyl(0.01,0.12,col,0.06,0.12,0),Box(0.02,0.02,0.09,'#111',0.06,0.18,0));
+    }
+    // Ciclista / usuario encima
+    g.add(Box(0.06,0.09,0.06,col,0,0.19,0),Sph(0.032,'#f5cba7',0,0.26,0),Sph(0.036,'#ffd200',0,0.27,0));
+    root.add(g);
+    return g;
+  }
+  const riders=[
+    {m:makeBike('#00d4c8',false), path:[[-2.3,2.15],[2.25,2.15],[2.25,-2.1]], sp:0.32, ph:0.0},
+    {m:makeBike('#e6007e',true),  path:[[2.25,-2.1],[2.25,2.15],[-2.3,2.15]], sp:0.38, ph:0.35},
+    {m:makeBike('#1e88e5',false), path:[[-2.3,2.15],[2.25,2.15],[2.25,-2.1]], sp:0.30, ph:0.65}
+  ];
+  anim.push(t=>{
+    riders.forEach(r=>{
+      const segs=r.path.length-1;
+      const raw=((t*r.sp+r.ph)%2);
+      const u=raw<=1?raw:(2-raw);
+      const idx=Math.min(segs-1,Math.floor(u*segs));
+      const f=u*segs-idx;
+      const a=r.path[idx], b=r.path[idx+1];
+      r.m.position.set(a[0]+(b[0]-a[0])*f,0.056,a[1]+(b[1]-a[1])*f);
+      r.m.rotation.y=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
+    });
+  });
+})();
+
+/* ============ SEMÁFOROS REALES EN 3D CON LÓGICA DE TRÁFICO ============ */
+const trafficLights=[];
+const TL_STATE={ewGreen:true, nsGreen:false, amber:false};
+const INTERSECTIONS=[[-3.15,2.85],[3.05,2.85],[3.05,-2.85],[-3.15,-2.85]];
+
+(function buildTrafficLights(){
+  const corners=[
+    [2.45,2.25,0],[3.72,3.45,Math.PI],
+    [-2.62,2.25,0],[-3.68,3.45,Math.PI],
+    [2.45,-3.35,0],[3.72,-2.32,Math.PI],
+    [-2.62,-3.35,0],[-3.68,-2.32,Math.PI]
+  ];
+  corners.forEach(([x,z,ry],idx)=>{
+    const g=new THREE.Group();g.position.set(x,0.05,z);g.rotation.y=ry;
+    g.add(Cyl(0.022,0.52,'#37474f',0,0.26,0,{m:.6}),Box(0.09,0.24,0.08,'#1a202c',0,0.48,0));
+    const red=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,8),new THREE.MeshBasicMaterial({color:0xff1744}));
+    const amb=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,8),new THREE.MeshBasicMaterial({color:0x443300}));
+    const grn=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,8),new THREE.MeshBasicMaterial({color:0x00e676}));
+    red.position.set(0,0.55,0.042);amb.position.set(0,0.48,0.042);grn.position.set(0,0.41,0.042);
+    g.add(red,amb,grn);root.add(g);
+    trafficLights.push({axis:idx%2===0?'EW':'NS',red,amb,grn});
+  });
+  anim.push(t=>{
+    const cycle=t%14; // 0..5.5 EW verde | 5.5..7 ámbar | 7..12.5 NS verde | 12.5..14 ámbar
+    TL_STATE.ewGreen=cycle<5.5;
+    TL_STATE.nsGreen=cycle>=7&&cycle<12.5;
+    TL_STATE.amber=(cycle>=5.5&&cycle<7)||(cycle>=12.5);
+    trafficLights.forEach(tl=>{
+      const isG=(tl.axis==='EW'&&TL_STATE.ewGreen)||(tl.axis==='NS'&&TL_STATE.nsGreen);
+      const isA=TL_STATE.amber&&((tl.axis==='EW'&&cycle<7)||(tl.axis==='NS'&&cycle>=12.5));
+      tl.grn.material.color.setHex(isG?0x00ff66:0x0a2e16);
+      tl.amb.material.color.setHex(isA?0xffc400:0x332600);
+      tl.red.material.color.setHex((!isG&&!isA)?0xff1744:0x3a0810);
+    });
+  });
+})();
 
 const tiles=[],picks=[];
 TILES.forEach((t,i)=>{
@@ -993,145 +1059,244 @@ TILES.forEach((t,i)=>{
 });
 
 function deck(x,z,col,label){
-  const d=new THREE.Group();d.position.set(x,0,z);d.scale.setScalar(.82);root.add(d);
+  const d=new THREE.Group();d.position.set(x,0.05,z);d.scale.setScalar(.8);root.add(d);
   for(let k=0;k<5;k++)d.add(Box(1.22,.04,.82,k%2?'#fff':col,0,.035+k*.042,0));
   plane(1.16,.76,canvasTex(256,160,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(8,8,w-16,h-16);g.fillStyle='#fff';g.font='bold 24px Arial';g.textAlign='center';g.textBaseline='middle';wrap(g,label,w/2,h/2-10,w-30,28)}),.255,d);
-  addStaticCollider(x,0.13,z,0.52,0.13,0.35);
 }
-deck(-2.0,5.2,'#1565c0','CHAT DE CLASSE');
-deck(1.9,5.2,'#e6007e','AVISOS DEL PROFE');
+deck(-1.95,5.15,'#1565c0','CHAT DE CLASSE');
+deck(1.95,5.15,'#e6007e','AVISOS DEL PROFE');
 
-/* ============ BARRIO REAL DE LA MARINA DEL PRAT VERMELL + INSTITUT LA MERCÈ ============ */
-(function buildRealNeighborhood(){
-  const nb=new THREE.Group();root.add(nb);
+/* ============ ARENA / ROTONDA LIMPIA DE DADOS EN LA PLAZA SUR ============ */
+(function buildDiceRotonda(){
+  const g=new THREE.Group();g.position.set(ARENA_X,0.05,ARENA_Z);root.add(g);
+  g.add(Cyl(ARENA_R,0.03,'#d7d2c6',0,0.015,0,{r:.85}));
+  g.add(Cyl(ARENA_R-0.16,0.036,'#b5afa3',0,0.018,0,{r:.82}));
+  // Borde circular bajo de piedra + bolardos decorativos
+  for(let a=0;a<16;a++){
+    const ang=a*(Math.PI*2/16);
+    g.add(Box(0.54,0.12,0.12,'#8d877d',Math.cos(ang)*(ARENA_R-0.04),0.06,Math.sin(ang)*(ARENA_R-0.04)));
+    g.children[g.children.length-1].rotation.y=-ang+Math.PI/2;
+  }
+})();
 
-  // Bloque residencial moderno realista (balcones, ático retranqueado, planta comercial, piscina en cubierta)
-  function modernApartmentBlock(x,z,sx,sz,floors,col='#e5ded2',hasPool=false){
-    const g=new THREE.Group();g.position.set(x,0,z);
-    const h=floors*0.26;
-    // Planta baja comercial acristalada
-    g.add(Box(sx,0.3,sz,'#37474f',0,0.15,0,{map:texWindowBand,r:.15,m:.6}));
-    // Cuerpo de viviendas con fachada de balcones
-    g.add(Box(sx-0.06,h,sz-0.06,col,0,0.3+h/2,0,{map:texFacade,r:.7}));
-    // Cubierta con peto y casetones
-    g.add(Box(sx+0.02,0.06,sz+0.02,'#90a4ae',0,0.3+h+0.03,0,{r:.6}));
-    g.add(Box(sx*0.4,0.16,sz*0.4,'#cfd8dc',-sx*0.2,0.3+h+0.12,0));
-    if(hasPool)g.add(Box(sx*0.45,0.04,sz*0.42,'#29b6f6',sx*0.2,0.3+h+0.07,0,{r:.1,m:.3,cc:.8}));
-    nb.add(g);
-    addStaticCollider(x,(0.3+h)/2,z,sx/2, (0.3+h)/2, sz/2);
+/* ============ ÁRBOLES Y PALMERAS REALISTAS (SIN BOLAS CHUPA-CHUPS) ============ */
+function addTree(parent,x,z,y=0.05){
+  const g=new THREE.Group();g.position.set(x,y,z);
+  g.add(Cyl(0.038,0.28,'#5d4037',0,0.14,0));
+  // Ramas + copa orgánica multicapa
+  const b1=Cyl(0.02,0.16,'#5d4037',0.04,0.26,0,0,-0.45);
+  const b2=Cyl(0.02,0.16,'#5d4037',-0.04,0.26,0.03,0.4,0.4);
+  g.add(b1,b2,
+    Sph(0.16,'#2b6e32',0,0.34,0),
+    Sph(0.13,'#3c843f',0.09,0.37,0.05),
+    Sph(0.12,'#245929',-0.08,0.35,-0.06),
+    Sph(0.11,'#4d994d',0.02,0.43,-0.03)
+  );
+  parent.add(g);
+}
+function addPalm(parent,x,z,y=0.05){
+  const g=new THREE.Group();g.position.set(x,y,z);
+  for(let k=0;k<5;k++){
+    const seg=Cyl(0.045-k*0.005,0.11,'#795548',k*0.01,0.055+k*0.1,0,0,-0.06);
+    g.add(seg);
+  }
+  for(let f=0;f<7;f++){
+    const ang=f*(Math.PI*2/7);
+    const frond=new THREE.Group();frond.position.set(0.04,0.52,0);frond.rotation.y=ang;
+    const leaf=Box(0.28,0.018,0.07,'#2e7d32',0.14,0.02,0);leaf.rotation.z=-0.28;
+    const tip=Box(0.18,0.014,0.045,'#43a047',0.32,-0.05,0);tip.rotation.z=-0.65;
+    frond.add(leaf,tip);g.add(frond);
+  }
+  parent.add(g);
+}
+
+/* ============ EDIFICIOS ARQUITECTÓNICOS DE 2-4 PLANTAS, COMERCIOS Y BARRIO REAL ============ */
+(function buildDetailedCity(){
+  const city=new THREE.Group();root.add(city);
+
+  // Constructor de edificios detallados de 2-3 plantas con balcones 3D, cornisas y escaparates en planta baja
+  function residentialBuilding(x,z,sx,sz,floors,col='#e8e0d2',shop=null){
+    const g=new THREE.Group();g.position.set(x,0.05,z);
+    const fh=0.34, bodyH=floors*fh;
+
+    // Planta baja comercial (cristalera escaparate + puerta)
+    g.add(Box(sx,0.36,sz,'#37474f',0,0.18,0,{map:texWindowBand,r:.12,m:.6,cc:1}));
+    g.add(Box(sx+0.04,0.05,sz+0.04,'#9e978b',0,0.38,0)); // Cornisa de entreplanta
+
+    // Cuerpo de viviendas (2-3 plantas proporcionales a la calle)
+    g.add(Box(sx-0.04,bodyH,sz-0.04,col,0,0.4+bodyH/2,0,{map:texFacade,r:.72}));
+
+    // Balcones reales sobresaliendo en cada planta
+    for(let f=0;f<floors;f++){
+      const by=0.45+f*fh;
+      [-sx*0.28,sx*0.28].forEach(bx=>{
+        g.add(Box(sx*0.32,0.03,0.12,'#cfc6b8',bx,by,sz/2+0.04));
+        g.add(Box(sx*0.32,0.08,0.015,'#263238',bx,by+0.055,sz/2+0.095));
+      });
+    }
+
+    // Cornisa superior + terraza + climatización
+    g.add(Box(sx+0.06,0.06,sz+0.06,'#8d877d',0,0.4+bodyH+0.03,0));
+    g.add(Box(sx*0.35,0.14,sz*0.35,'#d7d2c8',-sx*0.2,0.4+bodyH+0.12,0));
+
+    // Comercio en planta baja (toldo rayado, letrero o terraza)
+    if(shop){
+      g.add(Box(sx*0.65,0.08,0.22,shop.c,0,0.34,sz/2+0.1));
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(sx*0.6,0.12),new THREE.MeshBasicMaterial({map:canvasTex(256,48,(cg,w,h)=>{cg.fillStyle=shop.bg||'#111';cg.fillRect(0,0,w,h);cg.fillStyle=shop.fg||'#fff';cg.font='bold 24px Arial';cg.textAlign='center';cg.textBaseline='middle';cg.fillText(shop.n,w/2,h/2)})}));
+      sign.position.set(0,0.39,sz/2+0.03);g.add(sign);
+      if(shop.cross){
+        // Cruz verde luminosa de Farmacia
+        g.add(Box(0.04,0.14,0.04,'#00e676',sx/2+0.05,0.3,sz/2-0.1,{e:0x00e676,ei:1.2}),
+              Box(0.14,0.04,0.04,'#00e676',sx/2+0.05,0.3,sz/2-0.1,{e:0x00e676,ei:1.2}));
+      }
+      if(shop.terrace){
+        [-0.35,0.35].forEach(tx=>{
+          g.add(Cyl(0.1,0.02,'#f8fafc',tx,0.1,sz/2+0.32),Cyl(0.014,0.22,'#546e7a',tx,0.11,sz/2+0.32),Cone(0.16,0.06,shop.c,tx,0.24,sz/2+0.32,8));
+        });
+      }
+    }
+    city.add(g);
   }
 
-  // 1. EDIFICIO GARBÍ & RESIDENCIAL MOTORS 119 (Sur-Oeste, enfrente de Carrer dels Motors)
-  modernApartmentBlock(-5.2,5.15,2.2,1.65,5,'#e8e0d2',true);
-  modernApartmentBlock(-1.4,-5.35,2.4,1.65,6,'#dfd7c8',true); // Culmia / Edificio Oslo c/ Foc 46
-  modernApartmentBlock(1.8,-5.35,2.3,1.65,5,'#d4cabe',false); // Bloques La Marina c/ Foc
-  modernApartmentBlock(-5.25,-5.3,2.2,1.75,5,'#e2d9cb',true); // Residencial c/ Metal·lúrgia - Foc
+  // 1. BLOQUE NOROESTE (Farmacia + Viviendas La Marina + Kiosko)
+  residentialBuilding(-5.25,-5.35,2.2,1.55,3,'#e8e0d2',{n:'FARMÀCIA MOTORS',c:'#00a859',bg:'#006837',fg:'#fff',cross:true});
+  residentialBuilding(-5.25,-4.05,1.8,0.85,2,'#dfd5c5',{n:'KIOSKO & PRENSA',c:'#1565c0',bg:'#0d47a1',fg:'#ffd200'});
 
-  // 2. BOCA METRO L10S ESTACIÓ FOC (Norte, en la intersección Foc / Pg. Zona Franca)
-  const metroSt=new THREE.Group();metroSt.position.set(3.8,-0.01,-4.7);nb.add(metroSt);
-  metroSt.add(Box(1.2,0.18,0.85,'#455a64',0,0.09,0),Box(0.95,0.04,0.65,'#111',0,0.19,0));
-  const mSign=new THREE.Mesh(new THREE.PlaneGeometry(0.45,0.45),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g,w,h)=>{g.fillStyle='#d32f2f';g.beginPath();g.moveTo(w/2,8);g.lineTo(w-8,h/2);g.lineTo(w/2,h-8);g.lineTo(8,h/2);g.closePath();g.fill();g.fillStyle='#fff';g.font='bold 58px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('M',w/2,h/2+2)}),side:THREE.DoubleSide,transparent:true}));
-  mSign.position.set(0.55,0.52,0.35);metroSt.add(Cyl(0.025,0.42,'#37474f',0.55,0.25,0.35),mSign);
+  // 2. BLOQUE NORTE-CENTRO (Súper Mercadona Zona Franca + Bar/Cafetería con Terraza)
+  residentialBuilding(-1.25,-5.15,2.25,1.6,3,'#ded6c8',{n:'MERCADONA Z. FRANCA',c:'#2e7d32',bg:'#e65100',fg:'#fff'});
+  residentialBuilding(1.2,-5.15,1.9,1.55,2,'#e5ddd0',{n:'CAFÈ BAR LA MARINA',c:'#e6007e',bg:'#071b3d',fg:'#ffd200',terrace:true});
 
-  // 3. ESTACIÓ ITV APPLUS+ MOTORS (Este, justo en la esquina derecha de Carrer dels Motors / Pg. Zona Franca, canon de la foto 1!)
-  const itv=new THREE.Group();itv.position.set(5.3,0,-0.4);nb.add(itv);
-  itv.add(Box(1.85,.62,2.8,'#eceff1',0,.31,0,{map:texConcrete}),Box(1.94,.1,2.88,'#ef6c00',0,.66,0,{r:.4}));
-  [-0.75,0,0.75].forEach(z=>itv.add(Box(.05,.44,.6,'#1e88e5',-.93,.24,z),Box(.05,.44,.6,'#263238',.93,.24,z)));
-  const itvSign=new THREE.Mesh(new THREE.PlaneGeometry(1.75,.3),new THREE.MeshBasicMaterial({map:canvasTex(360,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#ef6c00';g.fillRect(0,0,90,h);g.fillStyle='#1565c0';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('ITV Applus+ Motors',222,h/2)}),side:THREE.DoubleSide}));
-  itvSign.position.set(-.94,.54,0);itvSign.rotation.y=-Math.PI/2;itv.add(itvSign);
-  addStaticCollider(5.3,0.36,-0.4,0.95,0.36,1.42);
+  // 3. BLOQUE SUROESTE (Edificio Garbí + Panadería + Coches aparcados junto al bordillo)
+  residentialBuilding(-5.25,5.25,2.35,1.75,3,'#e6dfd3',{n:'FORN & FLECA',c:'#f57c00',bg:'#5d4037',fg:'#fff',terrace:true});
 
-  // 4. FUNDACIÓ BANC DELS ALIMENTS & NAVES ZONA FRANCA (Sur-Este c/ Motors)
-  const banc=new THREE.Group();banc.position.set(5.2,0,4.8);nb.add(banc);
-  banc.add(Box(2.2,.58,1.9,'#cfd8dc',0,.29,0,{map:texConcrete}),Box(2.28,.09,1.98,'#1565c0',0,.62,0,{map:texMetal,m:.35}));
-  banc.add(Box(1.6,.32,.04,'#37474f',0,.18,-.96));
-  addStaticCollider(5.2,0.32,4.8,1.12,0.32,0.96);
+  // 4. ESTACIÓN DE METRO L10S FOC (Noreste — escaleras bajando bajo tierra + marquesina cristal + tótem M)
+  const metroSt=new THREE.Group();metroSt.position.set(5.2,0.05,-4.9);city.add(metroSt);
+  // Muro perimetral boca de metro + hueco oscuro descendiendo
+  metroSt.add(Box(1.5,0.04,1.2,'#b0bec5',0,0.02,0));
+  metroSt.add(Box(1.1,0.05,0.75,'#090d14',0,0.025,0.08));
+  // Escalones bajando bajo tierra!
+  for(let s=0;s<6;s++)metroSt.add(Box(0.95,0.04,0.12,'#90a4ae',0,0.01-s*0.032,0.38-s*0.11));
+  // Barandillas metálicas + marquesina moderna de cristal
+  metroSt.add(Box(0.04,0.26,0.9,'#cfd8dc',-0.56,0.14,0.05,{m:.7}),Box(0.04,0.26,0.9,'#cfd8dc',0.56,0.14,0.05,{m:.7}));
+  metroSt.add(Box(1.3,0.03,0.95,'#81d4fa',0,0.34,0.02,{m:.5,r:.1,cc:1}));
+  // Tótem rombo rojo Metro L10S Foc
+  const mSign=new THREE.Mesh(new THREE.PlaneGeometry(0.45,0.45),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(cg,w,h)=>{cg.fillStyle='#d32f2f';cg.beginPath();cg.moveTo(w/2,8);cg.lineTo(w-8,h/2);cg.lineTo(w/2,h-8);cg.lineTo(8,h/2);cg.closePath();cg.fill();cg.fillStyle='#fff';cg.font='bold 58px Arial';cg.textAlign='center';cg.textBaseline='middle';cg.fillText('M',w/2,h/2+2)}),side:THREE.DoubleSide,transparent:true}));
+  mSign.position.set(0.75,0.52,0.45);metroSt.add(Cyl(0.025,0.42,'#37474f',0.75,0.22,0.45),mSign);
 
-  // 5. PARC DE LA MARINA / TALLERES ZONA FRANCA (Oeste)
-  const tallerExt=new THREE.Group();tallerExt.position.set(-5.3,0,1.8);nb.add(tallerExt);
-  tallerExt.add(Box(1.85,.54,1.65,'#d7d2c8',0,.27,0,{map:texConcrete}),Box(1.92,.08,1.72,'#546e7a',0,.58,0,{map:texMetal,m:.4}));
-  addStaticCollider(-5.3,0.3,1.8,0.94,0.3,0.84);
+  // 5. ESTACIÓ ITV APPLUS+ MOTORS (Este — túnel abierto realista con líneas de inspección y coches esperando)
+  const itv=new THREE.Group();itv.position.set(5.25,0.05,-0.15);city.add(itv);
+  // Solera gris con 2 carriles de inspección
+  itv.add(Box(2.3,0.03,3.2,'#454f59',0,0.015,0));
+  itv.add(Box(0.45,0.035,2.5,'#263238',-0.45,0.018,0),Box(0.45,0.035,2.5,'#263238',0.45,0.018,0));
+  // Pórticos/pilares de la nave abierta de ITV (se ve por dentro!)
+  [-1.2,0,1.2].forEach(z=>{
+    itv.add(Box(0.1,0.55,0.1,'#eceff1',-1.05,0.28,z),Box(0.1,0.55,0.1,'#eceff1',1.05,0.28,z));
+  });
+  itv.add(Box(2.25,0.09,2.7,'#eceff1',0,0.58,0),Box(2.32,0.08,2.76,'#ef6c00',0,0.65,0));
+  const itvSign=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.28),new THREE.MeshBasicMaterial({map:canvasTex(360,64,(cg,w,h)=>{cg.fillStyle='#fff';cg.fillRect(0,0,w,h);cg.fillStyle='#ef6c00';cg.fillRect(0,0,90,h);cg.fillStyle='#1565c0';cg.font='bold 30px Arial';cg.textAlign='center';cg.textBaseline='middle';cg.fillText('ITV Applus+ Motors',222,h/2)}),side:THREE.DoubleSide}));
+  itvSign.position.set(-1.12,0.52,0);itvSign.rotation.y=-Math.PI/2;itv.add(itvSign);
 
-  // Árboles frondosos en el Parc de la Marina y bulevar Pg. Zona Franca
-  const treePos=[
-    [-5.8,-1.8],[-5.0,-2.1],[-4.4,-1.3],[-5.9,-0.2],[-4.6,-0.3],[-5.7,-3.2],[-4.5,-3.4],
-    [3.15,-5.8],[3.15,-2.5],[3.15,0.5],[3.15,3.5],[3.15,5.6],
-    [-2.4,-2.4],[-1.8,-2.4],[0.5,-2.4],[2.2,1.6],[2.2,0.2],[-2.4,1.0]
-  ];
-  treePos.forEach(([x,z])=>{
-    nb.add(Cyl(.05,.24,'#5d4037',x,.12,z),Sph(.2,'#2e7d32',x,.34,z),Sph(.14,'#43a047',x+.08,.43,z-.06),Sph(.13,'#388e3c',x-.07,.39,z+.07));
+  // 6. FUNDACIÓ BANC DELS ALIMENTS (Sureste — nave logística con 3 muelles de carga reales, palets y camión)
+  const banc=new THREE.Group();banc.position.set(5.25,0.05,5.1);city.add(banc);
+  banc.add(Box(2.2,0.58,1.9,'#dce2e8',0,0.29,0,{map:texConcrete}),Box(2.3,0.08,2.0,'#1565c0',0,0.62,0,{map:texMetal,m:.35}));
+  // 3 muelles de carga con persianas metálicas y rampa
+  [-0.62,0,0.62].forEach(x=>{
+    banc.add(Box(0.45,0.36,0.04,'#455a64',x,0.24,-0.96,{map:texMetal}),Box(0.48,0.08,0.26,'#90a4ae',x,0.04,-1.08));
+  });
+  // Palets y cajas junto al muelle + letrero
+  banc.add(Box(0.24,0.16,0.24,'#c68642',-0.85,0.08,-1.18),Box(0.22,0.16,0.22,'#e65100',-0.6,0.08,-1.22));
+  const bSign=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.22),new THREE.MeshBasicMaterial({map:canvasTex(360,48,(cg,w,h)=>{cg.fillStyle='#0d47a1';cg.fillRect(0,0,w,h);cg.fillStyle='#fff';cg.font='bold 24px Arial';cg.textAlign='center';cg.textBaseline='middle';cg.fillText('BANC DELS ALIMENTS',w/2,h/2)})}));
+  bSign.position.set(0,0.5,-0.96);bSign.rotation.y=Math.PI;banc.add(bSign);
+
+  // 7. PARC DE LA MARINA + FUENTE + TALLER MECÁNICO ABIERTO (Oeste)
+  const park=new THREE.Group();park.position.set(-5.2,0.05,-0.25);city.add(park);
+  park.add(Box(2.2,0.02,0.35,'#d6ccb8',0,0.01,0),Box(0.35,0.02,3.4,'#d6ccb8',0,0.01,0));
+  // Fuente de piedra central con agua animada
+  park.add(Cyl(0.42,0.09,'#cfd8dc',0,0.05,0),Cyl(0.35,0.08,'#29b6f6',0,0.06,0,{r:.1,cc:1}),Cyl(0.08,0.24,'#b0bec5',0,0.16,0));
+  const fDrop=Sph(0.07,'#81d4fa',0,0.32,0,{r:.1,cc:1});park.add(fDrop);
+  anim.push(t=>{fDrop.scale.setScalar(1+Math.sin(t*6)*0.22)});
+  // Bancos y papeleras en el parque
+  [[-0.55,-0.6],[0.55,0.6],[-0.55,0.6]].forEach(([bx,bz])=>{
+    park.add(Box(0.32,0.05,0.1,'#8d6e63',bx,0.07,bz),Cyl(0.03,0.08,'#263238',bx+0.24,0.04,bz));
+  });
+  // Taller mecánico abierto en el borde sur del parque
+  const tMec=new THREE.Group();tMec.position.set(-5.25,0.05,1.55);city.add(tMec);
+  tMec.add(Box(1.8,0.44,0.95,'#e0dcd3',0,0.22,0,{map:texConcrete}),Box(1.88,0.07,1.02,'#d32f2f',0,0.47,0));
+  tMec.add(Box(0.55,0.3,0.04,'#263238',-0.4,0.16,0.48),Box(0.55,0.3,0.04,'#263238',0.4,0.16,0.48));
+
+  // Árboles y Palmeras orgánicas por el parque y avenidas
+  [[-6.1,-1.8],[-4.3,-1.8],[-6.1,0.5],[-4.3,0.5],[4.2,-6.1],[6.2,-6.1],[-3.8,-6.2],[2.1,-6.2]].forEach(([x,z])=>addTree(city,x,z,0.05));
+  [[3.05,-5.6],[3.05,-4.2],[3.05,-1.5],[3.05,0.5],[3.05,4.2],[3.05,5.8],[-2.2,3.6],[2.1,3.6]].forEach(([x,z])=>addPalm(city,x,z,0.05));
+
+  // Farolas realistas por las aceras
+  [[-2.5,3.5],[2.3,3.5],[-3.8,3.5],[3.8,3.5],[-2.5,-3.5],[2.3,-3.5],[3.8,-3.5],[-3.8,-3.5]].forEach(([x,z])=>{
+    city.add(Cyl(0.02,0.5,'#37474f',x,0.3,z),Box(0.12,0.03,0.05,'#fff59d',x,0.55,z,{e:0xffee58,ei:.7}));
   });
 
-  // 6. GRAN INSTITUT MARE DE DÉU DE LA MERCÈ EN EL CENTRO DEL TABLERO (c/ dels Motors, 122-130)
-  const cmp=new THREE.Group();nb.add(cmp);
+  /* ============ INSTITUT MARE DE DÉU DE LA MERCÈ EN EL CENTRO (FIEL A TU FOTO 1!) ============ */
+  const cmp=new THREE.Group();city.add(cmp);
 
-  // Edificio Principal (fiel a la foto: columnas del porche, 2 plantas cristales reflectantes, escalinata con barandilla roja)
-  const main=new THREE.Group();main.position.set(-0.6,0,0.85);cmp.add(main);
-  main.add(Box(3.15,.62,1.12,'#ded8cc',0,.66,0,{map:texConcrete,r:.8}));
-  main.add(Box(3.24,.08,1.18,'#90a4ae',0,1.0,0,{r:.6}));
-  main.add(Box(3.17,.19,.03,'#ffffff',0,.55,.57,{map:texWindowBand,r:.1,m:.65,cc:1}));
-  main.add(Box(3.17,.19,.03,'#ffffff',0,.81,.57,{map:texWindowBand,r:.1,m:.65,cc:1}));
-  main.add(Box(3.17,.19,.03,'#ffffff',0,.68,-.57,{map:texWindowBand,r:.1,m:.65,cc:1}));
-  // Planta baja porche + pilares
-  main.add(Box(2.9,.36,.84,'#beb8ab',0,.18,-.1,{map:texConcrete}));
-  main.add(Box(.95,.3,.04,'#ffffff',0,.16,.33,{map:texWindowBand,r:.08,m:.7,cc:1}));
-  [-1.38,-0.92,-0.46,0,0.46,0.92,1.38].forEach(px=>main.add(Box(.12,.37,.12,'#d9d3c7',px,.185,.48,{map:texConcrete})));
-  // Escalinata frontal + barandillas rojas de c/ Motors 122
-  main.add(Box(1.05,.065,.28,'#b0bec5',0,.035,.64),Box(1.05,.04,.18,'#cfd8dc',0,.07,.6));
-  main.add(Box(.03,.15,.3,'#d32f2f',-.49,.13,.64),Box(.03,.15,.3,'#d32f2f',.49,.13,.64));
-  [-1.0,-0.33,0.33,1.0].forEach(sx=>main.add(Box(.4,.09,.28,'#1a3a6c',sx,1.08,-.1,{m:.7,r:.18,cc:.8})));
-  addStaticCollider(-0.6,0.52,0.85,1.6,0.52,0.62);
+  // Valla perimetral de ladrillo y reja metálica alrededor del instituto (como "Ver exterior" en tu foto!)
+  cmp.add(Box(1.75,0.11,0.08,'#8c4a35',-1.7,0.105,1.86,{map:texBrick}),Box(1.5,0.11,0.08,'#8c4a35',1.55,0.105,1.86,{map:texBrick}));
+  cmp.add(Box(1.75,0.1,0.02,'#263238',-1.7,0.2,1.86,{m:.6}),Box(1.5,0.1,0.02,'#263238',1.55,0.2,1.86,{m:.6}));
 
-  // Pabellón Norte (Informática / Audiovisuals)
-  const aul=new THREE.Group();aul.position.set(-0.7,0,-1.4);cmp.add(aul);
-  aul.add(Box(2.95,.58,.72,'#e2dbd0',0,.3,0,{map:texConcrete}),Box(3.04,.07,.76,'#a34d39',0,.62,0,{r:.68}));
-  aul.add(Box(2.88,.18,.025,'#ffffff',0,.41,.37,{map:texWindowBand,r:.1,m:.65,cc:1}));
-  aul.add(Box(2.88,.18,.025,'#ffffff',0,.41,-.37,{map:texWindowBand,r:.1,m:.65,cc:1}));
-  aul.add(Cyl(.026,.34,'#546e7a',1.05,.78,0),Sph(.11,'#eceff1',1.05,.96,0,{m:.45}));
-  addStaticCollider(-0.7,0.34,-1.4,1.5,0.34,0.38);
+  // Edificio Principal (hormigón gris claro, columnas del porche, 2 bandas horizontales de ventanales, escalinata con barandilla roja)
+  const main=new THREE.Group();main.position.set(-0.45,0.05,0.68);cmp.add(main);
+  main.add(Box(3.15,0.56,1.02,'#dbd6cc',0,0.62,0,{map:texConcrete,r:.8}));
+  main.add(Box(3.24,0.07,1.08,'#90a4ae',0,0.93,0,{r:.6}));
+  main.add(Box(3.17,0.18,0.025,'#ffffff',0,0.52,0.52,{map:texWindowBand,r:.1,m:.65,cc:1}));
+  main.add(Box(3.17,0.18,0.025,'#ffffff',0,0.76,0.52,{map:texWindowBand,r:.1,m:.65,cc:1}));
+  main.add(Box(3.17,0.18,0.025,'#ffffff',0,0.64,-0.52,{map:texWindowBand,r:.1,m:.65,cc:1}));
+  // Planta baja retranqueada + pilares de hormigón del porche
+  main.add(Box(2.92,0.34,0.78,'#beb8ab',0,0.17,-0.08,{map:texConcrete}));
+  main.add(Box(0.95,0.28,0.03,'#ffffff',0,0.15,0.32,{map:texWindowBand,r:.08,m:.7,cc:1}));
+  [-1.38,-0.92,-0.46,0,0.46,0.92,1.38].forEach(px=>main.add(Box(0.11,0.35,0.11,'#d9d3c7',px,0.175,0.46,{map:texConcrete})));
+  // Escalinata de entrada con barandillas rojas (exacta a tu foto!)
+  main.add(Box(1.0,0.06,0.26,'#b0bec5',0,0.03,0.61),Box(1.0,0.035,0.16,'#cfd8dc',0,0.065,0.57));
+  main.add(Box(0.028,0.14,0.28,'#d32f2f',-0.47,0.12,0.61),Box(0.028,0.14,0.28,'#d32f2f',0.47,0.12,0.61));
+  // Setos verdes delante de la fachada (exacto a tu foto!)
+  [-1.15,-0.75,0.75,1.15].forEach(hx=>main.add(Box(0.32,0.13,0.16,'#2e7d32',hx,0.065,0.64)));
+  [-0.95,-0.32,0.32,0.95].forEach(sx=>main.add(Box(0.38,0.08,0.26,'#1a3a6c',sx,1.0,-0.08,{m:.7,r:.18,cc:.8})));
 
-  // Hangar Automoció & Carrosseria
-  const tall=new THREE.Group();tall.position.set(1.62,0,0.08);cmp.add(tall);
-  tall.add(Box(1.42,.6,2.25,'#cfd6dc',0,.31,0,{map:texConcrete}),Box(1.5,.09,2.34,'#546e7a',0,.65,0,{map:texMetal,m:.4,r:.45}));
-  [-.68,0,.68].forEach(z=>tall.add(Box(1.2,.11,.22,'#90caf9',0,.73,z,{m:.55,r:.15,cc:.9})));
-  [-.68,0,.68].forEach(z=>tall.add(Box(.045,.38,.5,'#263238',-.72,.2,z),Box(.055,.06,.54,'#ffd200',-.72,.41,z)));
-  addStaticCollider(1.62,0.35,0.08,0.74,0.35,1.16);
-
-  // La Cantina & Patio + Muro c/ Motors + Cartel oficial
-  [[-2.05,1.72],[-1.62,1.72]].forEach(([x,z])=>cmp.add(Cyl(.14,.025,'#f5f7fa',x,.14,z),Cyl(.018,.28,'#546e7a',x,.14,z),Cone(.2,.08,'#e6007e',x,.3,z,8)));
-  cmp.add(Cyl(.022,.28,'#fff',-2.25,.15,-.22),Box(.028,.15,.22,'#fff',-2.22,.28,-.22),Cyl(.022,.28,'#fff',-.65,.15,-.22),Box(.028,.15,.22,'#fff',-.68,.28,-.22));
-  cmp.add(Box(1.65,.15,.1,'#8c4a35',-1.65,.08,2.14,{map:texBrick}),Box(1.65,.15,.1,'#8c4a35',1.65,.08,2.14,{map:texBrick}));
-  [-2.2,-1.4,1.4,2.2].forEach(hx=>cmp.add(Box(.5,.16,.18,'#2e7d32',hx,.09,2.02)));
-
-  const sign=new THREE.Group();sign.position.set(0,0,2.2);cmp.add(sign);
-  sign.add(Box(2.9,.28,.11,'#071b3d',0,.16,0));
-  const sPlane=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.23),new THREE.MeshBasicMaterial({map:canvasTex(760,64,(g,w,h)=>{g.fillStyle='#071b3d';g.fillRect(0,0,w,h);g.strokeStyle='#ffd200';g.lineWidth=4;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#ffd200';g.font='bold 27px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('INSTITUT MARE DE DÉU DE LA MERCÈ · c/ MOTORS 122',w/2,h/2)})}));
-  sPlane.position.set(0,.16,.06);sign.add(sPlane);
-
-  // Marquesina Bus TMB V3 en Carrer dels Motors
-  const busStop=new THREE.Group();busStop.position.set(1.8,0,2.62);cmp.add(busStop);
-  busStop.add(Box(.6,.03,.24,'#37474f',0,.3,0),Box(.58,.26,.03,'#90caf9',0,.16,-.1,{m:.5,r:.1,cc:1}),Box(.42,.06,.1,'#e6007e',0,.07,-.04));
-})();
-
-/* ============ OBJETOS FÍSICOS DINÁMICOS (CONOS DE OBRA EN CARRER DELS MOTORS) ============ */
-(function buildPhysicsProps(){
-  const conePositions=[[-2.8,3.6],[-2.2,3.6],[2.7,3.6],[3.3,3.6],[-0.9,4.35],[0.9,4.35]];
-  conePositions.forEach(([x,z])=>{
-    const m=new THREE.Group();
-    m.add(Box(0.18,0.03,0.18,'#263238',0,0.015,0),Cone(0.075,0.22,'#ff6d00',0,0.13,0,12),Cone(0.048,0.06,'#ffffff',0,0.16,0,12));
-    root.add(m);
-    const body=new CANNON.Body({
-      mass:0.35, material:physMatDefault,
-      shape:new CANNON.Box(new CANNON.Vec3(0.09,0.12,0.09)),
-      position:new CANNON.Vec3(x,0.13,z),
-      linearDamping:0.35, angularDamping:0.45
-    });
-    world.addBody(body);
-    physPairs.push({mesh:m,body,yOff:-0.12});
+  // Parking de Motos y Bicis justo delante del instituto (como se ve en tu primera foto!)
+  const motoPark=new THREE.Group();motoPark.position.set(1.25,0.05,1.42);cmp.add(motoPark);
+  motoPark.add(Box(0.95,0.015,0.42,'#455a64',0,0.008,0));
+  [-0.32,-0.1,0.12,0.34].forEach((mx,idx)=>{
+    const mCol=['#e53935','#1e88e5','#111','#ffd200'][idx];
+    motoPark.add(Cyl(0.038,0.022,'#111',mx,0.04,-0.08,0,Math.PI/2),Cyl(0.038,0.022,'#111',mx,0.04,0.08,0,Math.PI/2),Box(0.045,0.06,0.18,mCol,mx,0.08,0));
   });
+
+  // Pabellón Norte + Pista Poliesportiva + La Cantina
+  const aul=new THREE.Group();aul.position.set(-0.65,0.05,-1.58);cmp.add(aul);
+  aul.add(Box(2.9,0.5,0.68,'#e2dbd0',0,0.25,0,{map:texConcrete}),Box(2.98,0.06,0.72,'#a34d39',0,0.53,0,{r:.68}));
+  aul.add(Box(2.82,0.16,0.025,'#ffffff',0,0.34,0.35,{map:texWindowBand,r:.1,m:.65,cc:1}));
+  aul.add(Cyl(0.024,0.3,'#546e7a',1.0,0.68,0),Sph(0.1,'#eceff1',1.0,0.84,0,{m:.45}));
+
+  // Pista Poliesportiva trasera
+  cmp.add(Box(1.5,0.015,0.85,'#245e4f',-1.2,0.058,-0.55));
+  cmp.add(Cyl(0.02,0.24,'#fff',-1.88,0.17,-0.55),Box(0.025,0.12,0.18,'#fff',-1.85,0.28,-0.55),Cyl(0.02,0.24,'#fff',-0.52,0.17,-0.55),Box(0.025,0.12,0.18,'#fff',-0.55,0.28,-0.55));
+
+  // La Cantina exterior
+  [[-2.15,1.45],[-1.75,1.45]].forEach(([x,z])=>cmp.add(Cyl(0.12,0.02,'#f5f7fa',x,0.14,z),Cyl(0.015,0.24,'#546e7a',x,0.15,z),Cone(0.18,0.07,'#e6007e',x,0.29,z,8)));
+
+  // Hangar de Automoción (derecha del recinto)
+  const tall=new THREE.Group();tall.position.set(1.55,0.05,-0.52);cmp.add(tall);
+  tall.add(Box(1.05,0.52,1.9,'#cfd6dc',0,0.26,0,{map:texConcrete}),Box(1.12,0.08,1.98,'#546e7a',0,0.56,0,{map:texMetal,m:.4,r:.45}));
+  [-0.55,0,0.55].forEach(z=>tall.add(Box(0.88,0.09,0.2,'#90caf9',0,0.63,z,{m:.55,r:.15,cc:.9})));
+  [-0.55,0,0.55].forEach(z=>tall.add(Box(0.04,0.34,0.42,'#263238',-0.53,0.18,z),Box(0.05,0.05,0.46,'#ffd200',-0.53,0.36,z)));
+
+  // Letrero oficial en la puerta de Carrer dels Motors + Marquesina Bus V3
+  const sign=new THREE.Group();sign.position.set(-0.2,0.05,1.88);cmp.add(sign);
+  sign.add(Box(2.3,0.24,0.09,'#071b3d',0,0.14,0));
+  const sPlane=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.19),new THREE.MeshBasicMaterial({map:canvasTex(720,64,(cg,w,h)=>{cg.fillStyle='#071b3d';cg.fillRect(0,0,w,h);cg.strokeStyle='#ffd200';cg.lineWidth=4;cg.strokeRect(3,3,w-6,h-6);cg.fillStyle='#ffd200';cg.font='bold 27px Arial';cg.textAlign='center';cg.textBaseline='middle';cg.fillText('INSTITUT MARE DE DÉU DE LA MERCÈ · c/ MOTORS 122',w/2,h/2)})}));
+  sPlane.position.set(0,0.14,0.05);sign.add(sPlane);
+
+  // Marquesina Bus V3 frente al instituto
+  const busStop=new THREE.Group();busStop.position.set(1.6,0.05,2.34);cmp.add(busStop);
+  busStop.add(Box(0.55,0.025,0.2,'#37474f',0,0.26,0),Box(0.52,0.22,0.025,'#90caf9',0,0.14,-0.09,{m:.5,r:.1,cc:1}),Box(0.38,0.05,0.09,'#e6007e',0,0.07,-0.03));
 })();
 
-/* ============ VEHÍCULOS REALES (.GLB + TMB BUS + TAXI + MOSSOS) CON COLISIÓN FÍSICA ============ */
+/* ============ COCHES APARCADOS + TRÁFICO CON LÓGICA DE SEMÁFOROS Y MODELOS .GLB ============ */
 function busTMB(){
   const g=new THREE.Group();
   g.add(Box(.58,.23,.22,'#d32f2f',0,.135,0,{r:.3,cc:.7}),Box(.59,.05,.225,'#ffffff',0,.17,0),Box(.14,.12,.21,'#b3e5fc',.22,.17,0,{r:.1,m:.5,cc:1}),Box(.028,.04,.045,'#fff59d',.29,.09,.065,{e:0xffee58,ei:.9}),Box(.028,.04,.045,'#fff59d',.29,.09,-.065,{e:0xffee58,ei:.9}));
@@ -1150,48 +1315,86 @@ function mossosCar(){
   [-.11,.11].forEach(x=>[-.095,.095].forEach(z=>g.add(Cyl(.045,.038,'#111',x,.048,z,Math.PI/2))));
   return g;
 }
-
-const traffic=[]; // {mesh, body, path, speed, phase, bump}
-function addTrafficVehicle(meshObj, path, speed, phase){
-  root.add(meshObj);
-  const body=new CANNON.Body({
-    type:CANNON.Body.KINEMATIC,
-    material:physMatDefault,
-    shape:new CANNON.Box(new CANNON.Vec3(0.24,0.14,0.14)),
-    position:new CANNON.Vec3(0,0.14,0)
-  });
-  body.addEventListener('collide',e=>{
-    if(e.body===diceBodies[0]||e.body===diceBodies[1]){
-      SFX.horn();
-      const v=traffic.find(x=>x.body===body);if(v)v.bump=1.0;
-    }
-  });
-  world.addBody(body);
-  traffic.push({mesh:meshObj,body,path,speed,phase,bump:0});
+function simpleCar(c){
+  const g=new THREE.Group();
+  g.add(Box(.36,.11,.18,c,0,.1,0,{r:.25,m:.4,cc:.85}),Box(.18,.08,.15,'#b3e5fc',-.02,.18,0,{r:.1,m:.6,cc:1}));
+  [-.1,.1].forEach(x=>[-.09,.09].forEach(z=>g.add(Cyl(.044,.035,'#111',x,.045,z,Math.PI/2))));
+  return g;
 }
 
-// Circuito 1: Carrer dels Motors -> Pg. Zona Franca -> c/ Foc -> c/ Metal·lúrgia
-const roadCircuit1=[[-3.1,3.35],[3.4,3.35],[3.4,-3.1],[-3.1,-3.1]];
-// Circuito 2: Carril exterior Passeig Zona Franca -> Foc -> Metal·lúrgia -> Motors
-const roadCircuit2=[[4.05,-3.3],[-3.4,-3.3],[-3.4,3.7],[4.05,3.7]];
+// Coches aparcados junto al bordillo (en la ITV, c/ Motors y Banc dels Aliments)
+[
+  [4.05,0.015,-1.55,Math.PI/2,'#1e88e5'],
+  [4.05,0.015,0.95,Math.PI/2,'#eceff1'],
+  [-4.4,0.015,3.55,0,'#43a047'],
+  [-5.1,0.015,3.55,0,'#d32f2f'],
+  [4.3,0.015,3.72,Math.PI/2,'#ff9800']
+].forEach(([x,y,z,ry,col])=>{const c=simpleCar(col);c.position.set(x,y,z);c.rotation.y=ry;root.add(c)});
 
-addTrafficVehicle(busTMB(),roadCircuit1,0.055,0.0);
-addTrafficVehicle(taxiBCN(),roadCircuit1,0.068,0.28);
-addTrafficVehicle(mossosCar(),roadCircuit1,0.072,0.58);
-addTrafficVehicle(taxiBCN(),roadCircuit2,0.062,0.15);
+// Vehículos en movimiento que FRENAN EN SEMÁFOROS EN ROJO
+const traffic=[];
+function buildPathMeta(pts){
+  const segs=[];let total=0;
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i], b=pts[(i+1)%pts.length];
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    segs.push({a,b,len,start:total,horiz:Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1])});
+    total+=len;
+  }
+  return{segs,total};
+}
+const loopInner=buildPathMeta([[-2.85,2.60],[2.72,2.60],[2.72,-2.60],[-2.85,-2.60]]);
+const loopOuter=buildPathMeta([[3.38,-3.10],[-3.40,-3.10],[-3.40,3.10],[3.38,3.10]]);
 
-// Slots que se actualizan automáticamente con los .GLB reales al terminar de descargar!
-const sportsSlot1=new THREE.Group();sportsSlot1.add(taxiBCN());
-addTrafficVehicle(sportsSlot1,roadCircuit2,0.078,0.65);
+function addTraffic(meshObj, pathMeta, maxSpeed, dist){
+  root.add(meshObj);
+  traffic.push({mesh:meshObj,pathMeta,maxSpeed,speed:maxSpeed,dist});
+}
+addTraffic(busTMB(),loopOuter,1.15,0.5);
+addTraffic(taxiBCN(),loopOuter,1.45,7.2);
+addTraffic(mossosCar(),loopInner,1.5,3.0);
+addTraffic(taxiBCN(),loopInner,1.35,12.5);
+const ferrariTrafficSlot=new THREE.Group();ferrariTrafficSlot.add(simpleCar('#e6007e'));
+addTraffic(ferrariTrafficSlot,loopOuter,1.65,16.5);
+const toyCarSlot=new THREE.Group();toyCarSlot.add(simpleCar('#1e88e5'));
+addTraffic(toyCarSlot,loopInner,1.3,18.0);
+const workshopFerrariSlot=new THREE.Group();
+workshopFerrariSlot.position.set(0.82,0.055,-0.52);workshopFerrariSlot.rotation.y=-Math.PI/2;
+workshopFerrariSlot.add(simpleCar('#d32f2f'));root.add(workshopFerrariSlot);
 
-const workshopCarSlot=new THREE.Group();
-workshopCarSlot.position.set(0.65,0.015,0.08);workshopCarSlot.rotation.y=-Math.PI/2;
-workshopCarSlot.add(taxiBCN());root.add(workshopCarSlot);
+function samplePath(meta, dist){
+  let d=((dist%meta.total)+meta.total)%meta.total;
+  for(const s of meta.segs){
+    if(d<=s.start+s.len){
+      const f=(d-s.start)/s.len;
+      return{x:s.a[0]+(s.b[0]-s.a[0])*f, z:s.a[1]+(s.b[1]-s.a[1])*f, dx:(s.b[0]-s.a[0])/s.len, dz:(s.b[1]-s.a[1])/s.len, horiz:s.horiz};
+    }
+  }
+  return{x:0,z:0,dx:1,dz:0,horiz:true};
+}
 
-const toyCarSlot=new THREE.Group();toyCarSlot.add(mossosCar());
-addTrafficVehicle(toyCarSlot,roadCircuit1,0.064,0.82);
+function shouldStopAtLight(v){
+  const curP=samplePath(v.pathMeta,v.dist);
+  const ahead=samplePath(v.pathMeta,v.dist+0.68);
+  // Comprobar si entra a una intersección cuyo semáforo NO está en verde para su eje
+  const lightGreen=curP.horiz?TL_STATE.ewGreen:TL_STATE.nsGreen;
+  if(!lightGreen){
+    for(const [ix,iz] of INTERSECTIONS){
+      const dNow=Math.hypot(curP.x-ix,curP.z-iz);
+      const dAhead=Math.hypot(ahead.x-ix,ahead.z-iz);
+      if(dNow>0.95&&dAhead<0.95)return true;
+    }
+  }
+  // Comprobar distancia al coche de delante en el mismo carril
+  for(const o of traffic){
+    if(o===v||o.pathMeta!==v.pathMeta)continue;
+    let gap=(o.dist-v.dist+v.pathMeta.total)%v.pathMeta.total;
+    if(gap>0.05&&gap<0.82)return true;
+  }
+  return false;
+}
 
-/* ============ ESTUDIANTES Y PERSONAS (.GLB ANIMADOS + FALLBACK PBR) ============ */
+/* ============ PEATONES Y ESTUDIANTES CAMINANDO POR ACERAS ELEVADAS Y PASOS DE CEBRA ============ */
 const skinCols=['#f5cba7','#e0ac69','#c68642','#8d5524'];
 const shirtCols=['#e6007e','#1e88e5','#43a047','#ff9800','#7b1fa2','#ffffff','#00897b','#263238'];
 const packCols=['#1565c0','#d32f2f','#263238','#fbc02d','#00838f'];
@@ -1202,65 +1405,62 @@ function makePersonFallback(isMechanic=false, hasPack=true){
   const sh=isMechanic?'#1565c0':shirtCols[Math.floor(Math.random()*shirtCols.length)];
   const pk=packCols[Math.floor(Math.random()*packCols.length)];
   const legCol=isMechanic?'#103c75':'#263238';
-  const legL=new THREE.Group();legL.position.set(-.028,.085,0);legL.add(Box(.034,.085,.038,legCol,0,-.042,0));
-  const legR=new THREE.Group();legR.position.set(.028,.085,0);legR.add(Box(.034,.085,.038,legCol,0,-.042,0));
-  const torso=Box(.095,.095,.052,sh,0,.135,0);
-  const armL=new THREE.Group();armL.position.set(-.062,.17,0);armL.add(Box(.026,.08,.028,sh,0,-.038,0));
-  const armR=new THREE.Group();armR.position.set(.062,.17,0);armR.add(Box(.026,.08,.028,sh,0,-.038,0));
-  const head=Sph(.038,sk,0,.215,0);
-  const hair=Sph(.04,'#2c1e16',0,.228,-.008);
+  const legL=new THREE.Group();legL.position.set(-.032,.095,0);legL.add(Box(.038,.095,.042,legCol,0,-.048,0));
+  const legR=new THREE.Group();legR.position.set(.032,.095,0);legR.add(Box(.038,.095,.042,legCol,0,-.048,0));
+  const torso=Box(.105,.105,.058,sh,0,.15,0);
+  const armL=new THREE.Group();armL.position.set(-.068,.19,0);armL.add(Box(.028,.09,.03,sh,0,-.042,0));
+  const armR=new THREE.Group();armR.position.set(.068,.19,0);armR.add(Box(.028,.09,.03,sh,0,-.042,0));
+  const head=Sph(.042,sk,0,.24,0);
+  const hair=Sph(.044,'#2c1e16',0,.252,-.008);
   g.add(legL,legR,torso,armL,armR,head,hair);
-  if(hasPack)g.add(Box(.07,.08,.038,pk,0,.14,-.042));
+  if(hasPack)g.add(Box(.078,.088,.042,pk,0,.155,-.048));
+  g.scale.setScalar(1.06);
   return{g,legL,legR,armL,armR,isGLB:false};
 }
 
+// Rutas estrictamente sobre aceras elevadas (y=0.05) y pasos de cebra (y=0.015)
 const walkers=[
-  {pts:[[-2.2,2.6],[0.1,2.6],[2.1,2.6],[2.1,1.95],[-2.2,1.95]], sp:0.35, ph:0.1},
-  {pts:[[1.6,2.6],[-0.6,2.6],[-0.6,1.6],[-0.6,2.6]], sp:0.32, ph:0.4},
-  {pts:[[-2.25,1.4],[-0.5,1.4],[-0.5,0.1],[-2.25,0.1]], sp:0.3, ph:0.7},
-  {pts:[[0.75,1.3],[0.75,-1.0],[0.92,-1.0],[0.92,1.3]], sp:0.28, ph:0.2, mech:true},
-  {pts:[[-0.35,2.65],[-0.35,4.15],[0.2,4.15],[0.2,2.65]], sp:0.34, ph:0.85},
-  {pts:[[-4.1,-0.5],[-4.1,-2.9],[-5.8,-2.9],[-5.8,-0.5]], sp:0.33, ph:0.35},
-  {pts:[[2.75,-3.6],[2.75,3.6],[2.95,3.6],[2.95,-3.6]], sp:0.36, ph:0.55},
-  {pts:[[-2.8,-2.6],[2.6,-2.6],[2.6,-2.8],[-2.8,-2.8]], sp:0.34, ph:0.15}
+  {pts:[[-2.3,1.82],[0.2,1.82],[1.8,1.82],[1.8,1.35],[-2.3,1.35]], sp:0.32, ph:0.1},
+  {pts:[[1.4,1.8],[-0.45,1.8],[-0.45,1.25],[-0.45,1.8]], sp:0.3, ph:0.4},
+  {pts:[[-2.4,3.6],[2.2,3.6],[2.2,6.2],[-2.4,6.2]], sp:0.35, ph:0.2},
+  {pts:[[-3.95,3.55],[-2.45,3.55],[-2.45,2.2],[-3.95,2.2]], sp:0.31, ph:0.6}, // Cruza por paso de cebra SW
+  {pts:[[2.35,3.55],[3.85,3.55],[3.85,2.2],[2.35,2.2]], sp:0.32, ph:0.85},  // Cruza por paso de cebra SE
+  {pts:[[2.35,-2.2],[3.85,-2.2],[3.85,-3.55],[2.35,-3.55]], sp:0.33, ph:0.3}, // Cruza por Metro Foc
+  {pts:[[-4.2,-0.8],[-4.2,-2.1],[-6.1,-2.1],[-6.1,-0.8]], sp:0.29, ph:0.55}, // Parc de la Marina
+  {pts:[[0.8,0.8],[0.8,-1.1],[0.95,-1.1],[0.95,0.8]], sp:0.26, ph:0.25, mech:true},
+  {pts:[[-2.3,-3.55],[2.1,-3.55],[2.1,-3.8],[-2.3,-3.8]], sp:0.34, ph:0.75} // Acera comercios Mercadona/Bar
 ].map(w=>{
   const fb=makePersonFallback(!!w.mech,!w.mech);
   const container=new THREE.Group();container.add(fb.g);root.add(container);
   return{...w,container,fb};
 });
 
-// Cargar modelos .GLB reales en paralelo y reemplazar placeholders con suavidad
 (async function upgradeWithRealGLBs(){
   const [ferrari, toycar, soldier, xbot]=await Promise.all([
     loadGLB('ferrari'), loadGLB('toycar'), loadGLB('soldier'), loadGLB('xbot')
   ]);
-
   if(ferrari){
     const makeFerrari=(col)=>{
       const m=ferrari.scene.clone(true);
-      m.scale.setScalar(0.145);m.rotation.y=Math.PI/2;
+      m.scale.setScalar(0.14);m.rotation.y=Math.PI/2;
       m.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='body'){o.material=o.material.clone();o.material.color.set(col)}});
       return m;
     };
-    sportsSlot1.clear();sportsSlot1.add(makeFerrari('#e6007e'));
-    workshopCarSlot.clear();workshopCarSlot.add(makeFerrari('#d32f2f'));
+    ferrariTrafficSlot.clear();ferrariTrafficSlot.add(makeFerrari('#e6007e'));
+    workshopFerrariSlot.clear();workshopFerrariSlot.add(makeFerrari('#d32f2f'));
   }
-
   if(toycar){
-    const tc=toycar.scene.clone(true);
-    tc.scale.setScalar(4.8);tc.rotation.y=Math.PI/2;
+    const tc=toycar.scene.clone(true);tc.scale.setScalar(4.4);tc.rotation.y=Math.PI/2;
     toyCarSlot.clear();toyCarSlot.add(tc);
   }
-
   const charGLB=xbot||soldier;
   if(charGLB){
-    const walkClip=THREE.AnimationClip.findByName(charGLB.animations,'Walk')||charGLB.animations[1]||charGLB.animations[0];
     walkers.forEach((w,idx)=>{
       if(idx%2===0||soldier){
         const src=(idx%2===0&&soldier)?soldier:charGLB;
         const clip=THREE.AnimationClip.findByName(src.animations,'Walk')||src.animations[1]||src.animations[0];
         const clone=SkeletonUtils.clone(src.scene);
-        clone.scale.setScalar(0.16);
+        clone.scale.setScalar(0.185);
         if(src===soldier)clone.rotation.y=Math.PI;
         w.container.clear();w.container.add(clone);w.fb.isGLB=true;
         if(clip){
@@ -1273,11 +1473,17 @@ const walkers=[
   }
 })();
 
-anim.push(t=>{
+function isOnRoad(x,z){
+  return (Math.abs(z-2.85)<0.55)||(Math.abs(z+2.85)<0.5)||(Math.abs(x-3.05)<0.65)||(Math.abs(x+3.15)<0.5);
+}
+
+anim.push((t,dt)=>{
   walkers.forEach(w=>{
     const n=w.pts.length, u=((t*w.sp*0.26+w.ph)%1)*n, i=Math.floor(u), f=u-i;
     const a=w.pts[i], b=w.pts[(i+1)%n];
-    w.container.position.set(a[0]+(b[0]-a[0])*f,.015,a[1]+(b[1]-a[1])*f);
+    const x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f;
+    const y=isOnRoad(x,z)?0.015:0.052;
+    w.container.position.set(x,y,z);
     w.container.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
     if(!w.fb.isGLB){
       const sw=Math.sin(t*8+w.ph*20)*0.65;
@@ -1286,30 +1492,28 @@ anim.push(t=>{
     }
   });
   traffic.forEach(v=>{
-    const n=v.path.length, u=((t*v.speed+v.phase)%1)*n, i=Math.floor(u), f=u-i;
-    const a=v.path[i], b=v.path[(i+1)%n];
-    const x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f, ry=Math.atan2(b[0]-a[0],b[1]-a[1]);
-    v.bump=Math.max(0,v.bump-0.05);
-    v.mesh.position.set(x,0.015+v.bump*0.04,z);
-    v.mesh.rotation.set(0,ry-Math.PI/2,Math.sin(t*30)*v.bump*0.12);
-    v.body.position.set(x,0.14,z);
-    v.body.quaternion.setFromEuler(0,ry,0);
+    const stop=shouldStopAtLight(v);
+    v.speed=stop?Math.max(0,v.speed-dt*3.5):Math.min(v.maxSpeed,v.speed+dt*2.2);
+    v.dist=(v.dist+v.speed*dt)%v.pathMeta.total;
+    const p=samplePath(v.pathMeta,v.dist);
+    v.mesh.position.set(p.x,0.01,p.z);
+    v.mesh.rotation.set(0,Math.atan2(p.dx,p.dz)-Math.PI/2,0);
   });
 });
 
-/* ============ DADOS CON FÍSICAS REALES (CANNON-ES) ============ */
+/* ============ DADOS CON FÍSICAS REALES EN LA ROTONDA DEDICADA ============ */
 const dotTex=n=>canvasTex(128,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.strokeStyle='#d0d7e2';g.lineWidth=6;g.strokeRect(3,3,122,122);g.fillStyle=n===1?'#e6007e':'#101828';({1:[[.5,.5]],2:[[.25,.25],[.75,.75]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.25,.25],[.75,.25],[.25,.75],[.75,.75]],5:[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]],6:[[.25,.25],[.75,.25],[.25,.5],[.75,.5],[.25,.75],[.75,.75]]})[n].forEach(([x,y])=>{g.beginPath();g.arc(x*128,y*128,n===1?16:12,0,7);g.fill()})});
 const diceMats=[3,4,1,6,2,5].map(n=>new THREE.MeshPhysicalMaterial({map:dotTex(n),roughness:.25,metalness:.05,clearcoat:.6}));
-const dice=[-.6,.6].map(x=>{
-  const m=new THREE.Mesh(new THREE.BoxGeometry(.56,.56,.56),diceMats);
-  m.position.set(x,.29,5.15);m.castShadow=true;m.receiveShadow=true;root.add(m);return m;
+const dice=[-.48,.48].map(x=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),diceMats);
+  m.position.set(ARENA_X+x,0.34,ARENA_Z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m;
 });
 const diceBodies=dice.map((m,idx)=>{
   const b=new CANNON.Body({
     mass:1.2, material:physMatDie,
-    shape:new CANNON.Box(new CANNON.Vec3(0.28,0.28,0.28)),
-    position:new CANNON.Vec3(idx===0?-0.6:0.6,0.29,5.15),
-    linearDamping:0.18, angularDamping:0.22
+    shape:new CANNON.Box(new CANNON.Vec3(0.25,0.25,0.25)),
+    position:new CANNON.Vec3(ARENA_X+(idx===0?-0.48:0.48),0.34,ARENA_Z),
+    linearDamping:0.2, angularDamping:0.24
   });
   b.addEventListener('collide',e=>{
     const impact=Math.abs(e.contact.getImpactVelocityAlongNormal());
@@ -1321,29 +1525,21 @@ const diceBodies=dice.map((m,idx)=>{
 
 const UP={1:[0,0,0],6:[Math.PI,0,0],3:[0,0,Math.PI/2],4:[0,0,-Math.PI/2],2:[-Math.PI/2,0,0],5:[Math.PI/2,0,0]};
 const FACE_NORMALS=[
-  [new THREE.Vector3(1,0,0),3],
-  [new THREE.Vector3(-1,0,0),4],
-  [new THREE.Vector3(0,1,0),1],
-  [new THREE.Vector3(0,-1,0),6],
-  [new THREE.Vector3(0,0,1),2],
-  [new THREE.Vector3(0,0,-1),5]
+  [new THREE.Vector3(1,0,0),3],[new THREE.Vector3(-1,0,0),4],[new THREE.Vector3(0,1,0),1],
+  [new THREE.Vector3(0,-1,0),6],[new THREE.Vector3(0,0,1),2],[new THREE.Vector3(0,0,-1),5]
 ];
 function getDieTopFace(body){
   const q=new THREE.Quaternion(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);
   let best=1, bestY=-9;
-  for(const [n,val] of FACE_NORMALS){
-    const wn=n.clone().applyQuaternion(q);
-    if(wn.y>bestY){bestY=wn.y;best=val;}
-  }
+  for(const [n,val] of FACE_NORMALS){const wn=n.clone().applyQuaternion(q);if(wn.y>bestY){bestY=wn.y;best=val;}}
   return best;
 }
 
 async function rollDice(fixed=null){
-  // Lanzamiento físico real sobre la plaza frontal del Mercè y Carrer dels Motors!
   diceBodies.forEach((b,j)=>{
     b.wakeUp();
-    b.position.set((j===0?-0.75:0.75)+(Math.random()-0.5)*0.4, 3.8+j*0.45, 5.15+(Math.random()-0.5)*0.4);
-    b.velocity.set((Math.random()-0.5)*3.4, -2.5, (Math.random()-0.5)*3.4-0.8);
+    b.position.set(ARENA_X+(j===0?-0.42:0.42), 3.4+j*0.4, ARENA_Z+(Math.random()-0.5)*0.3);
+    b.velocity.set((Math.random()-0.5)*2.0, -3.2, (Math.random()-0.5)*2.0);
     b.angularVelocity.set((Math.random()-0.5)*22, (Math.random()-0.5)*22, (Math.random()-0.5)*22);
     b.quaternion.setFromEuler(Math.random()*6,Math.random()*6,Math.random()*6);
   });
@@ -1351,15 +1547,14 @@ async function rollDice(fixed=null){
   const tStart=performance.now();
   await new Promise(res=>{
     const check=()=>{
-      const settled=diceBodies.every(b=>b.velocity.length()<0.08&&b.angularVelocity.length()<0.15&&b.position.y<1.2);
-      if(settled||performance.now()-tStart>2700)res();
+      const settled=diceBodies.every(b=>b.velocity.length()<0.08&&b.angularVelocity.length()<0.15&&b.position.y<1.0);
+      if(settled||performance.now()-tStart>2500)res();
       else requestAnimationFrame(check);
     };
-    setTimeout(check,450);
+    setTimeout(check,420);
   });
 
   if(fixed){
-    // Sincronización exacta si viene del Host en partida online
     diceBodies.forEach((b,j)=>{
       b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);
       const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[fixed[j]]));
@@ -1372,7 +1567,7 @@ async function rollDice(fixed=null){
   return diceBodies.map(getDieTopFace);
 }
 
-/* ============ ESTADO, FICHAS REALISTAS POR RAMA ============ */
+/* ============ ESTADO Y FICHAS DE PERSONAJE ESTUDIANTIL POR RAMA ============ */
 const COLORS=['#1e88e5','#ff3d57','#9c27b0','#ff9800'],NAMES=['Alumno 1','Alumno 2','Alumno 3','Alumno 4'];
 const G={players:[],cur:0,phase:'init',doubles:0,sum:0,logs:[]};
 const cur=()=>G.players[G.cur];
@@ -1384,18 +1579,15 @@ const ptrArrow=Cone(.11,.22,'#ffd200',0,0,0,12,{e:0xffab00,ei:.5});ptrArrow.rota
 
 function makeToken(p){
   const g=new THREE.Group(),c=p.color;
-  g.add(Cyl(.19,.048,c,0,.024,0,{m:.35,r:.3}));
-  if(p.rama==='info'){
-    g.add(Box(.27,.034,.21,'#263238',0,.06,0),Box(.27,.2,.028,'#263238',0,.17,-.088),Box(.23,.15,.016,'#00e5ff',0,.17,-.074,{e:0x00e5ff,ei:.6}));
-  }else if(p.rama==='auto'){
-    g.add(Box(.34,.1,.18,c,0,.11,0,{m:.4,r:.25,cc:.8}),Box(.16,.08,.14,'#e3f2fd',-.02,.19,0),...[-.1,.1].flatMap(x=>[-.09,.09].map(z=>Cyl(.048,.04,'#111',x,.055,z,Math.PI/2))));
-  }else if(p.rama==='media'){
-    g.add(Box(.23,.15,.14,'#263238',-.02,.17,0),Cyl(.052,.12,'#111',.14,.17,0,0,Math.PI/2),Cyl(.052,.045,c,-.065,.27,0,Math.PI/2),Cyl(.052,.045,c,.045,.27,0,Math.PI/2));
-  }else if(p.rama==='img'){
-    g.add(Cyl(.048,.18,'#ffd200',0,.14,0,{m:.6}),Box(.21,.23,.035,c,0,.25,0),Box(.17,.19,.02,'#e0f7fa',0,.25,.016,{m:.7,r:.1}));
-  }else{
-    g.add(Cyl(.14,.07,'#ffd200',0,.16,0,{m:.7,r:.2}),Cyl(.12,.074,'#fff',0,.162,0),Cyl(.024,.06,'#ffd200',0,.26,0,{m:.7}));
-  }
+  g.add(Cyl(.19,.042,c,0,.021,0,{m:.35,r:.3}));
+  // Figurita estilizada del alumno con accesorio de su rama
+  g.add(Box(.075,.14,.06,'#263238',-.045,.11,0),Box(.075,.14,.06,'#263238',.045,.11,0));
+  g.add(Box(.18,.18,.11,c,0,.25,0),Sph(.075,'#f5cba7',0,.4,0),Sph(.08,'#2c1e16',0,.42,-.01));
+  if(p.rama==='info')g.add(Box(.16,.11,.025,'#00e5ff',0,.26,.09,{e:0x00e5ff,ei:.5}));
+  else if(p.rama==='auto')g.add(Cyl(.085,.06,'#ffd200',0,.46,0));
+  else if(p.rama==='media')g.add(Box(.14,.09,.09,'#111',.1,.28,.04),Cyl(.03,.07,'#00e5ff',.18,.28,.04,0,Math.PI/2));
+  else if(p.rama==='img')g.add(Box(.12,.14,.025,'#ffd200',.12,.27,.04,{m:.6}));
+  else g.add(Cyl(.065,.04,'#ffd200',.11,.27,.04,{m:.7}));
   root.add(g);p.tok=g;
 }
 function tokenPos(p,i){const gm=tileGeo(i),o=[[-.24,-.28],[.24,-.28],[-.24,.28],[.24,.28]][p.id];return{x:gm.x+o[0],z:gm.z+o[1]}}
@@ -1409,7 +1601,6 @@ async function moveTo(p,n){
     await tween(155,k=>p.tok.position.set(a.x+(b.x-a.x)*k,.1+Math.sin(k*Math.PI)*.38,a.z+(b.z-a.z)*k));
     p.pos=to;SFX.step(s);if(to===0)await examenTrimestral(p);
   }
-  // Caída física final de la ficha sobre la casilla
   await tween(160,k=>{const bounce=Math.sin(k*Math.PI)*0.08*(1-k);p.tok.position.y=0.1+bounce});
 }
 
@@ -1686,7 +1877,7 @@ function ui(){
 
   const myTurn=!p.isBot&&(!NET.active||p.id===NET.myId);
   $('btn-roll').disabled=!(ph==='roll'&&myTurn);$('btn-roll').classList.toggle('pulse',ph==='roll'&&myTurn);
-  $('btn-roll').textContent=p.inJail?'🎲 Probar dobles':'🎲 Tirar';
+  $('btn-roll').textContent=p.inJail?'🎲 Dobles':'🎲 Tirar';
   $('btn-buy').disabled=!(ph==='buy'&&myTurn);$('btn-buy').textContent=ph==='buy'?`Comprar €${t.price}`:'Comprar';
   $('btn-end').disabled=!((ph==='buy'||ph==='end')&&myTurn);$('btn-end').textContent=ph==='buy'?'Subastar':'Terminar';
   $('btn-props').disabled=!((ph==='roll'||ph==='end')&&myTurn);
@@ -1695,15 +1886,15 @@ function ui(){
   $('btn-jail').style.display=(p.inJail&&ph==='roll'&&myTurn)?'inline-block':'none';
   const canSkill=(p.rama==='info'||p.rama==='media')&&(p.charge||0)>=4&&(ph==='roll'||ph==='end')&&myTurn;
   $('btn-skill').style.display=canSkill?'inline-block':'none';
-  $('btn-skill').textContent=p.rama==='info'?'💻 Phishing (−€25)':'🎬 Estreno Plató (+€40)';
+  $('btn-skill').textContent=p.rama==='info'?'💻 Phishing':'🎬 Estreno';
 }
 
 const TUT_PAGES=[
-  {ico:'🏙️',t:'1. ¿De qué va LA MERCÈ MONOPOLY?',b:'Tablero de <b>56 casillas</b> con el barrio real de <b>La Marina del Prat Vermell</b> y el <b>Institut Mare de Déu de la Mercè</b> en el centro (Carrer dels Motors 122-130, ITV Applus+, Pg. Zona Franca, Metro Foc, Banc dels Aliments).<br><br>Empiezas con <b>€1.500</b>. Compra ciclos, talleres y transportes reales hasta dejar sin saldo a tus rivales.'},
-  {ico:'⚡',t:'2. Físicas reales y Modelos 3D',b:'Los <b>dados tienen gravedad y físicas reales</b>: rebotan sobre la plaza de entrada, chocan con los conos de obra y pueden golpear al autobús TMB o a los coches reales (.glb) que circulan por Carrer dels Motors.'},
+  {ico:'🏙️',t:'1. ¿De qué va LA MERCÈ MONOPOLY?',b:'Tablero de <b>56 casillas</b> con el barrio real de <b>La Marina del Prat Vermell</b> y el <b>Institut Mare de Déu de la Mercè</b> (c/ dels Motors 122-130, ITV Applus+, Metro L10S Foc, Mercadona, Farmàcia, Bar, Banc dels Aliments).<br><br>Empiezas con <b>€1.500</b>. Compra ciclos, talleres y paradas hasta dejar sin presupuesto a tus rivales.'},
+  {ico:'🚦',t:'2. Ciudad viva con Semáforos, Ciclorruta y Físicas',b:'Los coches y el autobús TMB <b>frenan en rojo en los semáforos</b>, las bicis y patinetes van por su <b>ciclorruta</b>, los estudiantes caminan por <b>aceras elevadas y pasos de cebra</b>, y los <b>dados rebotan con físicas reales</b> dentro de su rotonda.'},
   {ico:'🎭',t:'3. Roleplay: Tu Ciclo = Tu Superpoder',b:'Elige un ciclo oficial real (SMX, DAW, Automoció, Carrosseria, Peluquería, Rellotgeria FM21, Audiovisuals…). Tu rama te da un <b>rol único</b>:<br>• 💻 <b>Informàtica:</b> Ignora avisos o roba €25 cada 4 turnos.<br>• 🎬 <b>Audiovisuals:</b> Estreno (+€40 y x2 alquiler) cada 4 turnos.<br>• 🔧 <b>Automoció:</b> Bus/Metro/FGC gratis y cobras el doble si eres dueño.<br>• ✂️ <b>Imatge Personal:</b> Esquivas la 1ª ida a Direcció.<br>• ⏱️ <b>Precisió/Drons:</b> Ajustas ±1 tus dados 1 vez por vuelta.'},
-  {ico:'🎒',t:'4. Turnos, Mochila y Aulas',b:'1. Pulsa <b>🎲 Tirar</b> → Compra o Subasta.<br>2. Al pasar por <b>Inicio (c/ Motors 122)</b> haces una pregunta de <b>Evaluación Trimestral</b> (+€200).<br>3. Usa <b>🏫 Aulas</b> para mejorar tus grupos de color y <b>🎒 Mochila</b> para comprar Chuletas, Cafè o Justificantes.'},
-  {ico:'📷',t:'5. Vista 3D, Online y Realidad Aumentada',b:'• Arrastra con 1 dedo para girar, pellizca para zoom, y <b>toca cualquier casilla</b> para ver sus precios.<br>• En <b>Online</b> comparte el código de 4 dígitos.<br>• En <b>AR Cam / Marcador</b> coloca el tablero sobre tu mesa y pulsa <b>📌 Fijar</b>.'}
+  {ico:'🎒',t:'4. Turnos, Mochila y Aulas',b:'1. Pulsa <b>🎲 Tirar</b> → Compra o Subasta.<br>2. Al pasar por <b>Inicio (c/ Motors 122)</b> haces una pregunta de <b>Evaluación Trimestral</b> (+€200).<br>3. Usa <b>🏫 Aulas</b> para mejorar tus grupos y <b>🎒 Mochila</b> para comprar Chuletas, Cafè o Justificantes.'},
+  {ico:'📷',t:'5. Vista Calle, Online y AR',b:'• Pulsa <b>🏙️ Calle</b> arriba a la derecha para bajar la cámara a ras de suelo y ver los semáforos, escaparates y metro de cerca.<br>• En <b>Online</b> comparte el código de 4 dígitos.<br>• En <b>AR Cam / Marcador</b> coloca el tablero sobre tu mesa y pulsa <b>📌 Fijar</b>.'}
 ];
 
 function showTutorial(page=0){
@@ -1731,16 +1922,32 @@ function showTutorial(page=0){
 }
 $('hlp').onclick=()=>{SFX.click();showTutorial(0)};
 
-let mode='3d', stream=null, gyro=null, alpha0=null, firstGyro=true, hitSource=null, placed=false, camLocked=false;
+/* ============ VISTAS DE CÁMARA: TABLERO vs VISTA CALLE + MODOS AR ============ */
+let mode='3d', streetView=false, stream=null, gyro=null, alpha0=null, firstGyro=true, hitSource=null, placed=false, camLocked=false;
 let mindarThree=null;
-const orb={t:0.12,p:.84,d:24}, orbCur={t:0.12,p:.84,d:24};
+const orb={t:0.12,p:.84,d:23.5,tx:0,ty:0,tz:0}, orbCur={t:0.12,p:.84,d:23.5,tx:0,ty:0,tz:0};
 const reticle=new THREE.Mesh(new THREE.RingGeometry(.11,.155,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#00e676',side:THREE.DoubleSide}));
 reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
 
+$('vcam').onclick=()=>{
+  if(mode!=='3d')return;
+  SFX.click();streetView=!streetView;
+  $('vcam').classList.toggle('on',streetView);
+  $('vcam').innerHTML=streetView?'🎲<small>Tablero</small>':'🏙️<small>Calle</small>';
+  if(streetView){orb.d=7.2;orb.p=1.24;orb.t=0.28;orb.tx=-0.2;orb.ty=0.35;orb.tz=1.4}
+  else{orb.d=23.5;orb.p=0.84;orb.t=0.12;orb.tx=0;orb.ty=0;orb.tz=0}
+};
+
 function apply3D(dt){
-  const k=Math.min(1,dt*12);orbCur.t+=(orb.t-orbCur.t)*k;orbCur.p+=(orb.p-orbCur.p)*k;orbCur.d+=(orb.d-orbCur.d)*k;
-  camera.position.set(orbCur.d*Math.sin(orbCur.p)*Math.sin(orbCur.t),orbCur.d*Math.cos(orbCur.p),orbCur.d*Math.sin(orbCur.p)*Math.cos(orbCur.t));
-  camera.lookAt(0,0,0);
+  const k=Math.min(1,dt*10);
+  orbCur.t+=(orb.t-orbCur.t)*k;orbCur.p+=(orb.p-orbCur.p)*k;orbCur.d+=(orb.d-orbCur.d)*k;
+  orbCur.tx+=(orb.tx-orbCur.tx)*k;orbCur.ty+=(orb.ty-orbCur.ty)*k;orbCur.tz+=(orb.tz-orbCur.tz)*k;
+  camera.position.set(
+    orbCur.tx+orbCur.d*Math.sin(orbCur.p)*Math.sin(orbCur.t),
+    orbCur.ty+orbCur.d*Math.cos(orbCur.p),
+    orbCur.tz+orbCur.d*Math.sin(orbCur.p)*Math.cos(orbCur.t)
+  );
+  camera.lookAt(orbCur.tx,orbCur.ty,orbCur.tz);
 }
 const zee=new THREE.Vector3(0,0,1),q1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),q0=new THREE.Quaternion(),eu=new THREE.Euler(),qT=new THREE.Quaternion();
 function onOri(e){if(e.alpha==null)return;if(alpha0===null)alpha0=e.alpha;gyro={a:e.alpha,b:e.beta,g:e.gamma}}
@@ -1755,6 +1962,7 @@ function placeInFront(){const psi=yaw(),d=1.35;root.position.set(camera.position
 
 function tools(){
   $('m3d').classList.toggle('on',mode==='3d');
+  $('vcam').style.display=mode==='3d'?'flex':'none';
   $('mcam').classList.toggle('on',mode==='cam');
   $('mmrk').classList.toggle('on',mode==='marker');
   $('mxr').classList.toggle('on',mode==='xr');
@@ -1859,8 +2067,8 @@ async function startMarkerAR(){
     const {renderer:mr,scene:ms,camera:mc}=mindarThree;
     mr.outputColorSpace=THREE.SRGBColorSpace;
     ms.environment=envRT.texture;
-    ms.add(new THREE.HemisphereLight(0xdef2ff,0x495c70,1.2));
-    const msun=new THREE.DirectionalLight(0xfff4dd,2.1);msun.position.set(2,5,4);ms.add(msun);
+    ms.add(new THREE.HemisphereLight(0xe4f3ff,0x526375,1.2));
+    const msun=new THREE.DirectionalLight(0xfff4de,2.1);msun.position.set(2,5,4);ms.add(msun);
 
     const anchor=mindarThree.addAnchor(0);
     shadowFloor.visible=false;
@@ -1936,14 +2144,14 @@ if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported
 const ptr=new Map();let down=null,pinch0=null;
 const pinchInfo=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x)}};
 function drag1(dx,dy){
-  if(mode==='3d'){orb.t-=dx*.008;orb.p=clamp(orb.p+dy*.006,.16,1.44)}
+  if(mode==='3d'){orb.t-=dx*.008;orb.p=clamp(orb.p+dy*.006,.16,1.46)}
   else if(mode==='cam'&&!camLocked){
     if(!gyro){root.rotation.y+=dx*.008;root.rotation.x=clamp(root.rotation.x+dy*.005,-.5,.6);return}
     const psi=yaw(),k=.004;root.position.x+=Math.cos(psi)*dx*k+Math.sin(psi)*dy*k;root.position.z+=-Math.sin(psi)*dx*k+Math.cos(psi)*dy*k;
   }
 }
 function drag2(ratio,dAng){
-  if(mode==='3d')orb.d=clamp(orb.d/ratio,7,44);
+  if(mode==='3d')orb.d=clamp(orb.d/ratio,4,44);
   else if(mode==='cam'&&!camLocked){root.scale.setScalar(clamp(root.scale.x*ratio,.01,.6));root.rotation.y-=dAng}
   else if(mode==='marker'){root.scale.setScalar(clamp(root.scale.x*ratio,.02,.5))}
 }
@@ -1964,7 +2172,7 @@ addEventListener('pointermove',e=>{
 });
 const up=e=>{if(ptr.size===1&&down&&!down.moved&&Date.now()-down.t<450&&!(e.target.closest('#ui')&&e.target!==$('ui')))tap(e.clientX,e.clientY);ptr.delete(e.pointerId);pinch0=null;if(!ptr.size)down=null};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
-addEventListener('wheel',e=>{if(mode==='3d')orb.d=clamp(orb.d+e.deltaY*.018,7,44)},{passive:true});
+addEventListener('wheel',e=>{if(mode==='3d')orb.d=clamp(orb.d+e.deltaY*.018,4,44)},{passive:true});
 
 function stepFrame(now,dt){
   const t=now/1000;
@@ -1972,22 +2180,17 @@ function stepFrame(now,dt){
   anim.forEach(f=>f(t,dt));
   mixers.forEach(m=>m.update(dt));
 
-  // Paso de físicas reales (cannon-es)
   world.step(1/60,dt,3);
   dice.forEach((m,i)=>{
     m.position.copy(diceBodies[i].position);
     m.quaternion.copy(diceBodies[i].quaternion);
-  });
-  physPairs.forEach(p=>{
-    p.mesh.position.set(p.body.position.x,p.body.position.y+p.yOff,p.body.position.z);
-    p.mesh.quaternion.copy(p.body.quaternion);
   });
 
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.v.y-=6.5*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=dt*9;f.m.rotation.z+=dt*6;f.life-=dt;if(f.life<=0){root.remove(f.m);fx.splice(i,1)}}
   if(G.players.length&&G.phase!=='over'&&cur().alive){
     const k=cur().tok.position;
     ring.visible=true;ring.position.set(k.x,.11,k.z);ring.scale.setScalar(1+Math.sin(t*5)*.12);
-    ptrArrow.visible=true;ptrArrow.position.set(k.x,.68+Math.sin(t*4)*.08,k.z);ptrArrow.rotation.y=t*2;
+    ptrArrow.visible=true;ptrArrow.position.set(k.x,.74+Math.sin(t*4)*.08,k.z);ptrArrow.rotation.y=t*2;
   }else{ring.visible=false;ptrArrow.visible=false}
 }
 
@@ -2105,99 +2308,3 @@ async function startOnlineHost(){
       }
     },
     (kind,text)=>{stKind=kind;stMsg=text;if(G.phase==='init')renderLobby()}
-  );
-}
-
-async function startOnlineJoin(prefill=''){
-  const m=$('modal');
-  const code=await new Promise(res=>{
-    m.innerHTML=`<div class="box"><h3>🔗 Unirse a Sala Online</h3>
-      <input id="jn-code" class="inp" maxlength="6" placeholder="Código de 4 dígitos" value="${prefill}" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:5px">
-      <div class="mb"><button class="b" id="jn-ok">Continuar</button><button class="b sec" id="jn-bk">Volver</button></div></div>`;
-    m.style.display='flex';
-    $('jn-ok').onclick=()=>{m.style.display='none';res($('jn-code').value.trim())};
-    $('jn-bk').onclick=()=>{m.style.display='none';res(null)};
-  });
-  if(!code)return startMenu();
-  const prof=await pedirAlumno(1,false,'🔗 Sala '+code+' · Tu Matrícula');
-
-  NET.active=true;NET.isHost=false;NET.room=code;
-  NET.tHost=`lamerce_v5_${code}_host`;
-  NET.tAll=`lamerce_v5_${code}_all`;
-  let joined=false, retryTimer=null;
-
-  const showJoinModal=(kind,txt,retryBtn=false)=>{
-    const ic=kind==='ok'?'🟢':kind==='err'?'🔴':'🟡';
-    m.innerHTML=`<div class="box"><h3>🔗 Conectando a Sala ${code}</h3>
-      <div class="net-status ${kind==='ok'?'ok':kind==='err'?'err':''}">${ic} ${txt}</div>
-      <p style="font-size:12.5px;color:#555">${kind==='ok'?'Ya estás dentro. Esperando a que el anfitrión pulse Empezar partida…':'Buscando la sala del anfitrión…'}</p>
-      <div class="mb">${retryBtn?'<button class="b" id="jn-retry">Reintentar</button>':''}<button class="b sec" id="jn-cancel">Salir</button></div></div>`;
-    m.style.display='flex';
-    if($('jn-retry'))$('jn-retry').onclick=()=>location.reload();
-    $('jn-cancel').onclick=()=>location.reload();
-  };
-  showJoinModal('wait','Conectando al servidor online…');
-
-  connectNetwork([NET.tAll],
-    ()=>{
-      const sendJoin=()=>pubHost({type:'JOIN',cid:NET.cid,nombre:prof.nombre,ciclo:prof.ciclo});
-      sendJoin();
-      let tries=0;
-      retryTimer=setInterval(()=>{
-        if(joined){clearInterval(retryTimer);return}
-        tries++;
-        if(tries>=5){clearInterval(retryTimer);showJoinModal('err',`No respondió la sala ${code}. Revisa el código o si el anfitrión la tiene abierta.`,true);return}
-        sendJoin();
-      },2000);
-    },
-    async(topic,msg)=>{
-      if(topic!==NET.tAll)return;
-      if(msg.type==='ERR'&&msg.cid===NET.cid){clearInterval(retryTimer);showJoinModal('err',msg.msg,true);return}
-      if(msg.type==='WELCOME'&&msg.cid===NET.cid){
-        joined=true;clearInterval(retryTimer);NET.myId=msg.myId;
-        applyRemoteState(msg.state);
-        if(G.phase==='init')showJoinModal('ok',`¡Conectado como ${prof.nombre}!`);
-        else m.style.display='none';
-      }else if(msg.type==='STATE'){
-        if(joined){
-          if(msg.data.phase!=='init'&&m.style.display==='flex'&&m.textContent.includes('Conectado'))m.style.display='none';
-          applyRemoteState(msg.data);
-        }
-      }else if(msg.type==='FX'&&joined){
-        if(msg.kind==='dice')rollDice(msg.r);
-        else if(msg.kind==='sfx'&&SFX[msg.name])SFX[msg.name]();
-        else if(msg.kind==='toast')toast(msg.msg,2400);
-        else if(msg.kind==='float'&&G.players[msg.pid])floatText(msg.txt,msg.col,G.players[msg.pid].tok.position);
-        else if(msg.kind==='win'){burst(0,0,140,['#ffd200','#e6007e','#00d4c8'],5.5,.6);await modal(`<h3>👑 ¡${msg.name} se gradúa con Matrícula d'Honor!</h3><p>${msg.ciclo} · €${msg.money}</p>`,['🔄 Nueva partida']);location.reload()}
-      }else if(msg.type==='ASK'&&joined&&msg.targetId===NET.myId){
-        const idx=await modal(msg.html,msg.opts);
-        pubHost({type:'ANS',reqId:msg.reqId,idx});
-      }
-    },
-    (kind,text)=>{if(!joined)showJoinModal(kind,text,kind==='err')}
-  );
-}
-
-async function startLocal(){
-  const r=await modal('<h3>🎮 Partida Local / Bots</h3><p>¿Cuántos alumnos juegan?</p>',['2 jugadores','3 jugadores','4 jugadores']);
-  for(let i=0;i<r+2;i++){const a=await pedirAlumno(i,true);addPlayerObj(i,a.nombre,a.ciclo,a.isBot)}
-  G.phase='roll';log('🎓 ¡Comienza el curso en l\'Institut Mare de Déu de la Mercè!');ui();
-  if(cur().isBot)setTimeout(runBotTurn,800);
-}
-
-function startMenu(){
-  const qSala=new URLSearchParams(location.search).get('sala');
-  if(qSala)return startOnlineJoin(qSala);
-  modal('<h3>🎓 LA MERCÈ MONOPOLY</h3><p><b>56 Casillas · La Marina del Prat Vermell 3D</b></p><p style="font-size:12px;color:#555">Carrer dels Motors, 122-130 · Físicas & .GLB</p>',
-    ['🎮 Partida Local / Bots IA','🌐 Crear Sala Online (Host)','🔗 Unirse a Sala Online','📖 Tutorial: ¿Cómo se juega?']
-  ).then(async r=>{
-    if(r===0)startLocal();
-    else if(r===1)startOnlineHost();
-    else if(r===2)startOnlineJoin();
-    else{await showTutorial(0);startMenu()}
-  });
-}
-startMenu();
-</script>
-</body>
-</html>
