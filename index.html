@@ -1,0 +1,1914 @@
+``html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LA MERCÈ MONOPOLY · Institut Mare de Déu de la Mercè</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+  }
+}
+</script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{
+  --mc1:#071b3d;
+  --mc2:#e6007e;
+  --mc3:#ffd200;
+  --mc4:#00d4c8;
+  --glass:rgba(8, 22, 52, 0.88);
+  --glass-light:rgba(255, 255, 255, 0.96);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 30%, #174691 0%, #071836 72%, #030c1c 100%);font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;touch-action:none;user-select:none;color:#111}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0;background:#000}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
+#mindar-box{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:2;overflow:hidden}
+#ui{position:fixed;inset:0;z-index:10;pointer-events:none}
+#ui>*{pointer-events:auto}
+
+/* HUD SUPERIOR */
+#hud{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:64px;display:flex;gap:6px;pointer-events:none!important}
+.chip{
+  flex:1;min-width:0;border-radius:12px;padding:5px 6px;font-size:11px;font-weight:700;
+  text-align:center;line-height:1.22;background:rgba(255,255,255,0.9);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:2px solid #999;box-shadow:0 4px 12px rgba(0,0,0,0.28);
+  transition:transform .25s ease, box-shadow .25s ease;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.chip.active{background:#fff;transform:translateY(2px) scale(1.03);box-shadow:0 0 0 2px var(--mc3), 0 8px 18px rgba(0,0,0,0.38)}
+.chip .cname{display:flex;align-items:center;justify-content:center;gap:3px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.chip .cmoney{font-size:13px;font-weight:800;color:#0b2a5b;margin-top:1px}
+.chip .cmeta{font-size:9px;color:#4a5568;font-weight:700;margin-top:1px}
+
+/* BARRA DE HERRAMIENTAS DERECHA */
+#tools{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;gap:5px}
+.t{
+  width:50px;min-height:44px;border:1px solid rgba(255,255,255,0.24);border-radius:13px;
+  background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  color:#fff;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:3px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);transition:transform .12s, background .2s;
+}
+.t:active{transform:scale(.92)}
+.t small{font-size:8px;line-height:1.05;margin-top:1px;opacity:.92;font-weight:700}
+.t.on{background:linear-gradient(135deg,var(--mc2),#b00060);border-color:var(--mc3)}
+
+/* PANEL INFERIOR */
+#panel{
+  position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:95%;max-width:535px;background:var(--glass-light);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-radius:18px;padding:10px 12px;text-align:center;
+  border:2px solid rgba(255,255,255,0.82);
+  box-shadow:0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 #fff;
+}
+#info{font-size:13px;color:#1b2436;margin-bottom:6px;line-height:1.3}
+#info .turn-title{font-weight:800;font-size:14px;color:var(--mc1)}
+#info .tile-pill{display:inline-block;background:#eef3fb;border:1px solid #cdd9ed;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;margin:3px 0;color:#0b2a5b}
+#info .rama-line{font-size:11px;color:#555;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#info .badge{background:var(--mc1);color:var(--mc3);border-radius:6px;padding:1px 6px;font-weight:700;font-size:10.5px}
+#net-tag{display:none;background:#e0f7fa;color:#00695c;border:1px solid #80deea;border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:800;margin-left:5px}
+
+.btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.b{
+  background:linear-gradient(180deg,#ff1493 0%, var(--mc2) 100%);
+  color:#fff;border:none;padding:9px 11px;border-radius:10px;font-size:12.5px;font-weight:800;
+  cursor:pointer;box-shadow:0 3px 0 #9c0054, 0 4px 10px rgba(230,0,126,0.28);
+  transition:transform .1s, opacity .15s;
+}
+.b:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #9c0054}
+.b:disabled{background:#c5ccd6;color:#778191;box-shadow:none;cursor:default;opacity:.75}
+.b.sec{background:linear-gradient(180deg,#18468f 0%, var(--mc1) 100%);box-shadow:0 3px 0 #041026}
+.b.gold{background:linear-gradient(180deg,#ffe033 0%, #f0b400 100%);color:#111;box-shadow:0 3px 0 #a87b00}
+.b.teal{background:linear-gradient(180deg,#00c7bc 0%, #008e86 100%);box-shadow:0 3px 0 #005c57}
+.b.pulse{animation:btnPulse 1.5s infinite}
+@keyframes btnPulse{0%,100%{box-shadow:0 3px 0 #9c0054,0 0 0 0 rgba(230,0,126,0.55)}50%{box-shadow:0 3px 0 #9c0054,0 0 0 8px rgba(230,0,126,0)}}
+
+#log{
+  font-size:11px;color:#3d485c;min-height:30px;max-height:46px;overflow-y:auto;
+  text-align:left;margin-top:7px;padding:5px 8px;background:#f2f5fa;border-radius:9px;
+  border:1px solid #dfe6f2;line-height:1.35;cursor:pointer;
+}
+
+/* MODALES */
+#modal{display:none;position:absolute;inset:0;background:rgba(4,12,28,0.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;z-index:30;padding:12px}
+.box{
+  background:#fff;padding:18px 16px;border-radius:18px;width:370px;max-width:95vw;text-align:center;
+  max-height:88vh;overflow-y:auto;font-size:14px;
+  border:3px solid var(--mc1);border-top:10px solid var(--mc3);
+  box-shadow:0 20px 50px rgba(0,0,0,0.58);animation:modalIn .2s cubic-bezier(.2,1.2,.4,1);
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.box h3{margin:0 0 8px;color:var(--mc1);font-size:17px}
+.box p{margin:6px 0;line-height:1.4}
+.mb{margin-top:10px}
+.mb .b{display:block;width:100%;margin:7px 0;padding:10px 12px}
+
+.deed-head{border-radius:10px;padding:10px;color:#fff;font-weight:800;font-size:15px;margin-bottom:10px;text-shadow:0 1px 3px rgba(0,0,0,.45);border:2px solid #111}
+.deed-table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}
+.deed-table td{padding:4px 6px;border-bottom:1px solid #eee;text-align:left}
+.deed-table td:last-child{text-align:right;font-weight:700}
+
+.inp{width:100%;padding:9px 10px;margin:4px 0 9px;border:2px solid var(--mc1);border-radius:10px;font:inherit;background:#fff}
+.pas{background:#fff8d6;border-left:5px solid var(--mc3);border-radius:8px;padding:8px 10px;text-align:left;font-size:12.5px;margin-bottom:10px;line-height:1.35}
+.pas b{color:var(--mc2)}
+.bot-toggle{display:flex;gap:6px;margin-bottom:10px}
+.bot-toggle label{flex:1;padding:7px;border:2px solid #cdd6e6;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.bot-toggle input{display:none}
+.bot-toggle label:has(input:checked){border-color:var(--mc2);background:#fff0f7;color:var(--mc2)}
+.room-code{font-size:30px;font-weight:900;letter-spacing:6px;color:var(--mc2);background:#fff0f7;border:2px dashed var(--mc2);border-radius:12px;padding:8px;margin:8px 0}
+.lobby-list{text-align:left;background:#f4f7fc;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px}
+.net-status{display:inline-block;padding:5px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:#fff3cd;color:#856404;margin-bottom:6px;max-width:100%}
+.net-status.ok{background:#d4edda;color:#155724}
+.net-status.err{background:#f8d7da;color:#721c24}
+
+/* TUTORIAL */
+.tut-card{background:#f5f8ff;border:1.5px solid #d5e0f5;border-radius:12px;padding:12px;text-align:left;font-size:13px;line-height:1.45;margin:8px 0}
+.tut-ico{font-size:36px;margin-bottom:4px;display:block;text-align:center}
+.tut-dots{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.tut-dot{width:9px;height:9px;border-radius:50%;background:#cfd8e8}
+.tut-dot.on{background:var(--mc2);width:22px;border-radius:99px}
+.tut-nav{display:flex;gap:6px;margin-top:10px}
+.tut-nav .b{flex:1;margin:0}
+
+#toast{
+  position:absolute;top:76px;left:50%;transform:translateX(-50%);
+  background:rgba(7,27,61,0.94);color:#fff;padding:8px 16px;border-radius:99px;
+  font-size:12.5px;font-weight:700;display:none;pointer-events:none!important;
+  max-width:88%;text-align:center;border:1.5px solid var(--mc3);box-shadow:0 6px 20px rgba(0,0,0,0.4);
+}
+#floaters{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.floater{position:absolute;font-weight:900;font-size:20px;text-shadow:0 2px 6px rgba(0,0,0,0.7);animation:floatUp 1.4s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.7)}20%{opacity:1;transform:translate(-50%,-18px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-75px) scale(.95)}}
+
+#ar-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.76);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;display:none;pointer-events:none;text-align:center;border:1px solid var(--mc4);max-width:82%}
+
+#boot{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 40%,#15428a,#071b3d);color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:16px;font-weight:700}
+.spinner{width:42px;height:42px;border:4px solid rgba(255,255,255,.25);border-top-color:var(--mc3);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<script>
+addEventListener('error',e=>{const b=document.getElementById('boot');if(b&&b.dataset.ok!=='1'){b.innerHTML='⚠️ Error:<br>'+(e.message||'no se pudo cargar')}});
+setTimeout(()=>{const b=document.getElementById('boot');if(b&&b.dataset.ok!=='1')b.innerHTML='⚠️ No cargó la librería 3D.<br>Revisa tu conexión y abre el juego desde una URL HTTPS.'},12000);
+</script>
+</head>
+<body>
+<div id="boot"><div class="spinner"></div><div>Construyendo Institut Mare de Déu de la Mercè 3D…</div></div>
+<video id="cam" playsinline webkit-playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+<div id="mindar-box"></div>
+<div id="floaters"></div>
+
+<div id="ui">
+  <div id="hud"></div>
+  <div id="tools">
+    <button class="t on" id="m3d" title="Vista 3D">🎲<small>3D</small></button>
+    <button class="t" id="mcam" title="AR Cámara">📷<small>AR Cam</small></button>
+    <button class="t" id="mmrk" title="AR Marcador">📍<small>Marcador</small></button>
+    <button class="t" id="mxr" style="display:none" title="AR Suelo WebXR">🥽<small>AR Suelo</small></button>
+    <button class="t" id="snd" title="Audio">🔊<small>Audio</small></button>
+    <button class="t" id="hlp" title="Tutorial y Guía">❓<small>Tutorial</small></button>
+    <button class="t" id="lck" style="display:none" title="Fijar / Soltar">📌<small>Fijar</small></button>
+    <button class="t" id="ctr" style="display:none" title="Recolocar">🎯<small>Centrar</small></button>
+    <button class="t" id="zin" style="display:none" title="Aumentar">＋</button>
+    <button class="t" id="zout" style="display:none" title="Reducir">－</button>
+  </div>
+  <div id="toast"></div>
+  <div id="ar-hint"></div>
+
+  <div id="panel">
+    <div id="info">Institut Mare de Déu de la Mercè · Carrer dels Motors 122-130</div>
+    <div class="btn-row">
+      <button class="b pulse" id="btn-roll" disabled>🎲 Tirar</button>
+      <button class="b gold" id="btn-buy" disabled>Comprar</button>
+      <button class="b sec" id="btn-end" disabled>Terminar</button>
+      <button class="b sec" id="btn-props" disabled>🏫 Aulas</button>
+      <button class="b teal" id="btn-bag" disabled>🎒 Mochila</button>
+      <button class="b sec" id="btn-trade" disabled>🤝 Trato</button>
+      <button class="b gold" id="btn-skill" style="display:none">⚡ Habilidad</button>
+      <button class="b gold" id="btn-jail" style="display:none">🔓 Salir de Dirección</button>
+    </div>
+    <div id="log" title="Pulsa para ver historial completo"></div>
+  </div>
+  <div id="modal"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============ UTILIDADES Y FEEDBACK ============ */
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let tt;
+function toast(s,ms=3200){const e=$('toast');e.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms)}
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+let activeCamera=null;
+function floatText(txt, color='#ffd200', worldPos=null){
+  const el=document.createElement('div');
+  el.className='floater';el.textContent=txt;el.style.color=color;
+  let sx=innerWidth/2, sy=innerHeight*0.42;
+  if(worldPos&&activeCamera){
+    const v=worldPos.clone();root.localToWorld(v);v.project(activeCamera);
+    if(v.z<1){sx=(v.x*0.5+0.5)*innerWidth; sy=(-v.y*0.5+0.5)*innerHeight-20;}
+  }
+  el.style.left=clamp(sx,60,innerWidth-60)+'px';
+  el.style.top=clamp(sy,80,innerHeight-180)+'px';
+  $('floaters').appendChild(el);
+  setTimeout(()=>el.remove(),1400);
+}
+
+/* ============ MOTOR DE AUDIO PROCEDURAL ============ */
+const SFX={
+  ac:null, muted:false,
+  init(){
+    if(this.muted)return null;
+    try{
+      if(!this.ac)this.ac=new(window.AudioContext||window.webkitAudioContext)();
+      if(this.ac.state==='suspended')this.ac.resume();
+      return this.ac;
+    }catch(e){return null}
+  },
+  tone(f,d=.12,type='sine',vol=.12,delay=0,fEnd=null){
+    const c=this.init();if(!c)return;
+    const t=c.currentTime+delay, o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t);
+    if(fEnd)o.frequency.exponentialRampToValueAtTime(Math.max(20,fEnd),t+d);
+    g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0008,t+d);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.02);
+  },
+  noise(d=.08,vol=.08,delay=0,freq=1200){
+    const c=this.init();if(!c)return;
+    const len=Math.floor(c.sampleRate*d), buf=c.createBuffer(1,len,c.sampleRate), data=buf.getChannelData(0);
+    for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+    const src=c.createBufferSource();src.buffer=buf;
+    const flt=c.createBiquadFilter();flt.type='bandpass';flt.frequency.value=freq;
+    const g=c.createGain(), t=c.currentTime+delay;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);
+    src.connect(flt);flt.connect(g);g.connect(c.destination);src.start(t);src.stop(t+d+0.02);
+  },
+  click(){this.tone(720,.045,'triangle',.07,0,480)},
+  diceTick(){this.tone(240+Math.random()*220,.04,'square',.045);this.noise(.03,.05,0,1800)},
+  diceLand(){this.tone(130,.12,'triangle',.14,0,60);this.noise(.06,.07,0,600)},
+  step(s){this.tone(420+(s%8)*35,.06,'triangle',.085,0,500+(s%8)*35)},
+  coin(){this.tone(988,.08,'sine',.13,0);this.tone(1319,.18,'sine',.14,.07)},
+  buy(){[523,659,784,1046].forEach((f,i)=>this.tone(f,.16,'triangle',.11,i*.06))},
+  build(){this.tone(330,.08,'square',.07,0);this.tone(440,.08,'square',.07,.07);this.tone(660,.18,'triangle',.11,.14)},
+  pay(){this.tone(392,.1,'sawtooth',.06,0,293);this.tone(293,.18,'sawtooth',.06,.09,196)},
+  card(){this.noise(.12,.09,0,2400);this.tone(660,.12,'sine',.09,.04,880)},
+  jail(){this.tone(520,.18,'sawtooth',.09,0,380);this.tone(380,.22,'sawtooth',.09,.18,220);this.tone(220,.32,'sawtooth',.1,.38,140)},
+  quizOk(){[523,659,784,1046].forEach((f,i)=>this.tone(f,.18,'sine',.13,i*.08))},
+  quizFail(){this.tone(240,.18,'sawtooth',.09,0,200);this.tone(175,.32,'sawtooth',.09,.18,130)},
+  hack(){[880,1174,784,1396,1760].forEach((f,i)=>this.tone(f,.07,'square',.07,i*.045))},
+  win(){[523,659,784,1046,784,1046,1318,1568].forEach((f,i)=>this.tone(f,.22,'triangle',.14,i*.1))}
+};
+$('snd').onclick=()=>{
+  SFX.muted=!SFX.muted;
+  $('snd').innerHTML=SFX.muted?'🔇<small>Mute</small>':'🔊<small>Audio</small>';
+  $('snd').classList.toggle('on',SFX.muted);
+  if(!SFX.muted)SFX.click();
+};
+
+/* ============ RENDERIZADO THREE.JS ============ */
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.setClearColor(0x000000,0);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.xr.enabled=true;
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.01,300);
+activeCamera=camera;
+
+scene.add(new THREE.HemisphereLight(0xe6f4ff,0x2c4263,1.22));
+const sun=new THREE.DirectionalLight(0xfff5e0,2.35);
+sun.position.set(6,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.0008;
+const dCam=7.0;
+sun.shadow.camera.left=-dCam;sun.shadow.camera.right=dCam;sun.shadow.camera.top=dCam;sun.shadow.camera.bottom=-dCam;
+sun.shadow.camera.near=1;sun.shadow.camera.far=32;
+scene.add(sun);scene.add(sun.target);
+const fillLight=new THREE.DirectionalLight(0x8ec5fc,0.62);fillLight.position.set(-7,5,-6);scene.add(fillLight);
+
+const root=new THREE.Group();scene.add(root);
+const shadowFloor=new THREE.Mesh(new THREE.PlaneGeometry(19,19),new THREE.ShadowMaterial({opacity:0.36}));
+shadowFloor.rotation.x=-Math.PI/2;shadowFloor.position.y=-0.31;shadowFloor.receiveShadow=true;root.add(shadowFloor);
+
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+
+const anim=[],tweens=[],fx=[];
+const tween=(ms,fn)=>new Promise(res=>tweens.push({t0:performance.now(),ms,fn,res}));
+const eob=k=>1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2);
+function pop(o){o.scale.setScalar(.01);tween(420,k=>o.scale.setScalar(Math.max(.01,eob(k))))}
+
+/* ============ HELPERS 3D PBR + TEXTURAS REALISTAS ============ */
+const mats={};
+const mat=(c,opts={})=>{
+  const key=c+JSON.stringify(opts);
+  return mats[key]||(mats[key]=new THREE.MeshStandardMaterial({
+    color:c, roughness:opts.r??0.58, metalness:opts.m??0.08,
+    emissive:opts.e??0x000000, emissiveIntensity:opts.ei??0,
+    map:opts.map??null
+  }));
+};
+const mesh=(geo,c,x=0,y=0,z=0,opts={})=>{const m=new THREE.Mesh(geo,mat(c,opts));m.position.set(x,y,z);m.castShadow=opts.cs!==false;m.receiveShadow=opts.rs!==false;return m};
+const Box=(w,h,d,c,x,y,z,o)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,o);
+const Cyl=(r,h,c,x,y,z,rx=0,rz=0,o)=>{const m=mesh(new THREE.CylinderGeometry(r,r,h,20),c,x,y,z,o);m.rotation.set(rx,0,rz);return m};
+const Sph=(r,c,x,y,z,o)=>mesh(new THREE.SphereGeometry(r,18,14),c,x,y,z,o);
+const Cone=(r,h,c,x,y,z,seg=18,o)=>mesh(new THREE.ConeGeometry(r,h,seg),c,x,y,z,o);
+
+const maxAniso=()=>Math.min(8,renderer.capabilities.getMaxAnisotropy()||4);
+function canvasTex(w,h,draw){
+  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso();return t;
+}
+function plane(w,h,map,y,parent,rx=true){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,transparent:true,roughness:0.65,metalness:0.05}));
+  m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=rx;parent.add(m);return m;
+}
+function wrap(g,text,x,y,maxW,lh){
+  const words=text.split(' ');let line='';const L=[];
+  for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){L.push(line);line=w}else line=t}
+  L.push(line);L.forEach((l,i)=>g.fillText(l,x,y+i*lh));
+}
+const glyphs={};
+const glyph=(ch,col)=>glyphs[ch+col]||(glyphs[ch+col]=canvasTex(128,128,g=>{g.fillStyle=col;g.font='bold 112px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,64,68)}));
+
+/* Texturas procedimentales realistas (hormigón fachada, ventanas, ladrillo) */
+const texConcrete=canvasTex(128,128,(g,w,h)=>{
+  g.fillStyle='#cfc9be';g.fillRect(0,0,w,h);
+  for(let i=0;i<500;i++){g.fillStyle=i%2?'rgba(0,0,0,0.05)':'rgba(255,255,255,0.05)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  g.strokeStyle='rgba(80,75,68,0.18)';g.lineWidth=1;
+  for(let y=0;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+});
+const texBrick=canvasTex(128,128,(g,w,h)=>{
+  g.fillStyle='#9b5b44';g.fillRect(0,0,w,h);g.strokeStyle='#cfc4b8';g.lineWidth=2;
+  for(let r=0;r<8;r++){const y=r*16;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();
+    for(let c=0;c<4;c++){const x=c*32+(r%2?16:0);g.beginPath();g.moveTo(x,y);g.lineTo(x,y+16);g.stroke()}}
+});
+const texWindowBand=canvasTex(256,64,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#274b73');gr.addColorStop(0.6,'#4d88bd');gr.addColorStop(1,'#1b3452');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(255,255,255,0.18)';g.fillRect(0,6,w,10);
+  g.strokeStyle='#aeb8c2';g.lineWidth=4;g.strokeRect(2,2,w-4,h-4);
+  for(let x=32;x<w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
+});
+
+/* ============ DATOS CANON · INSTITUT MARE DE DÉU DE LA MERCÈ (BCN) ============ */
+const NIVELES=['PFI','CFGM','CFGS','CEFP'];
+const NV_LABEL={
+  PFI:'PFI · Programes de Formació i Inserció',
+  CFGM:'CFGM · Cicles Formatius de Grau Mitjà',
+  CFGS:'CFGS · Cicles Formatius de Grau Superior',
+  CEFP:'CEFP · Cursos d\'Especialització (Màster FP)'
+};
+const RAMAS={
+  info:{
+    n:'Informàtica i Telecomunicacions', ico:'💻', rol:'SysAdmin del Moodle',
+    hab:'Acceso Root / Phishing',
+    d:'Cada 4 turnos puedes ignorar un aviso negativo o lanzar Phishing (−€25 a un rival). Cobras +€25 extra en Campus Virtual / IsardVDI.'
+  },
+  media:{
+    n:'Imatge i So (Audiovisuals)', ico:'🎬', rol:'Productor Audiovisual',
+    hab:'Estreno en Plató',
+    d:'Cada 4 turnos puedes activar un Estreno en Plató (+€40 de patrocinio) y duplicar el próximo alquiler que te paguen.'
+  },
+  auto:{
+    n:'Automoció i Fabricació Mecànica', ico:'🔧', rol:'Cap de Taller',
+    hab:'Vehículo de Prácticas',
+    d:'No pagas billete en Bus V3/109 ni Metro L9S/L10S (vas con coche de taller) y cobras el DOBLE si eres dueño de alguna parada.'
+  },
+  img:{
+    n:'Imatge Personal', ico:'✂️', rol:'Estilista / Caracteritzador',
+    hab:'Caracterización FX',
+    d:'La primera vez que te manden a Direcció te disfrazas y esquivas el castigo gratis. Además cobras €15 en el Patio.'
+  },
+  prec:{
+    n:'Precisió, Rellotgeria i Drons', ico:'⏱️', rol:'Rellotger / Pilot de Drons',
+    hab:'Calibración Milimétrica',
+    d:'Una vez por vuelta puedes ajustar ±1 punto el resultado de tus dados para caer en la casilla exacta que quieras.'
+  }
+};
+
+const L=(r,...ns)=>ns.map(n=>({n,r}));
+const CICLOS={
+  PFI:[
+    ...L('auto','Auxiliar de fabricació mecànica i ajust i soldadura','Auxiliar de reparació i manteniment de vehicles lleugers'),
+    ...L('info','Auxiliar de muntatge i manteniment d\'equips informàtics'),
+    ...L('img','Auxiliar de perruqueria i estètica')
+  ],
+  CFGM:[
+    ...L('auto','TM10 · Electromecànica de vehicles automòbils','TM20 · Carrosseria','TM50 · Conducció de vehicles de transport per carretera','FM10 · Soldadura i caldereria'),
+    ...L('prec','FM21 · Mecanització (Manteniment i reparació en rellotgeria)'),
+    ...L('info','IC10 · Sistemes microinformàtics i xarxes (SMX)'),
+    ...L('media','Vídeo discjòquei i so'),
+    ...L('img','Estètica i bellesa','Perruqueria i cosmètica capil·lar')
+  ],
+  CFGS:[
+    ...L('info','ICA0 · Administració de sistemes informàtics en xarxa (ASIX)','ICC0 · Desenvolupament d\'aplicacions web (DAW)','EED0 · Sistemes de telecomunicació i informàtics'),
+    ...L('media','Animacions 3D, jocs i entorns interactius','Il·luminació, captació i tractament d\'imatge','Producció d\'audiovisuals i espectacles','Realització de projectes d\'audiovisuals i espectacles','So per a audiovisuals i espectacles'),
+    ...L('auto','TMA0 · Automoció','FMC1 · Disseny en fabricació mecànica (Desenvolupament virtual de l\'automòbil)'),
+    ...L('prec','SCF0 · Formació per a la mobilitat segura i sostenible'),
+    ...L('img','Assessoria d\'imatge personal i corporativa','Caracterització i maquillatge professional','Estètica integral i benestar')
+  ],
+  CEFP:[
+    ...L('auto','TM03 · Manteniment i seguretat en sistemes de vehicles híbrids i elèctrics'),
+    ...L('prec','Aeronaus pilotades de forma remota (Drons)')
+  ]
+};
+NIVELES.forEach(n=>CICLOS[n].sort((a,b)=>a.n.localeCompare(b.n,'es')));
+const infoCiclo=n=>{for(const nv of NIVELES){const c=CICLOS[nv].find(x=>x.n===n);if(c)return{nivel:nv,rama:c.r}}return null};
+function asignarCiclo(p,ciclo){const i=infoCiclo(ciclo);Object.assign(p,{ciclo,nivel:i.nivel,rama:i.rama,charge:0,doubleRent:false,look:false,tiempo:true,mochila:{chuleta:0,cafe:0,soborno:0}});return p}
+
+const GROUPS={brown:'#8d5524',lblue:'#4fc3f7',pink:'#d81b8a',orange:'#f57c00',red:'#d32f2f',yellow:'#fbc02d',green:'#2e7d32',dblue:'#1a3fa0'};
+const HOUSE={brown:50,lblue:50,pink:100,orange:100,red:150,yellow:150,green:200,dblue:200};
+const LV=['Apuntes compartits','Pràctica de Taller','Projecte Moodle 10','Beca FP Dual','Matrícula d\'Honor'];
+const P=(name,price,group)=>({type:'prop',name,price,group});
+const S=(name,icon)=>({type:'station',name,price:200,icon});
+const U=(name,kind)=>({type:'util',name,price:150,kind});
+const CH=()=>({type:'chest',name:'Chat de Classe'}), SU=()=>({type:'chance',name:'Avisos del Profe'});
+
+/* 40 CASILLAS 100% CANON DE L'INSTITUT MARE DE DÉU DE LA MERCÈ I LA ZONA FRANCA */
+const TILES=[
+  {type:'go',name:'Inicio · c/ Motors 122'},
+  P('PFI · Taller de Mecànica',60,'brown'),
+  CH(),
+  P('PFI · Aula d\'Informàtica',60,'brown'),
+  {type:'tax',name:'Taxes SAGA / Matrícula',amount:200},
+  S('Bus V3 · Motors - La Mercè','truck'),
+  P('CFGM · Carrosseria (TM20)',100,'lblue'),
+  SU(),
+  P('CFGM · SMX Xarxes (IC10)',100,'lblue'),
+  P('CFGM · Electromecànica (TM10)',120,'lblue'),
+
+  {type:'jail',name:'Direcció / Jefatura d\'Estudis'},
+  P('CFGM · Soldadura i Caldereria',140,'pink'),
+  U('Campus Virtual & IsardVDI','elec'),
+  P('CFGM · Rellotgeria (FM21)',140,'pink'),
+  P('CFGM · Vídeo DJ i So',160,'pink'),
+  S('Bus 109 / H16 · Zona Franca','truck'),
+  P('Plató d\'Audiovisuals i So',180,'orange'),
+  CH(),
+  P('Saló d\'Imatge i Perruqueria',180,'orange'),
+  P('Taller d\'Automoció i Elevadors',200,'orange'),
+
+  {type:'park',name:'Patio · Pista Poliesportiva'},
+  P('CFGS · ASIX Sistemes (ICA0)',220,'red'),
+  SU(),
+  P('CFGS · DAW Web (ICC0)',220,'red'),
+  P('CFGS · Telecomunicacions (EED0)',240,'red'),
+  S('Metro L10S · Estació Foc','tunnel'),
+  P('CFGS · Animacions 3D i Jocs',260,'yellow'),
+  P('CFGS · Realització i So',260,'yellow'),
+  U('La Cantina del Mercè','law'),
+  P('CFGS · Disseny Auto (FMC1)',280,'yellow'),
+
+  {type:'gojail',name:'¡Pillado sense justificant!'},
+  P('Aula d\'Emprenedoria XarxaFP',300,'green'),
+  P('FCT · SEAT / Zona Franca',300,'green'),
+  CH(),
+  P('CEFP · Vehicles Híbrids i Drons',320,'green'),
+  S('Metro L9S · Estació Fira','tunnel'),
+  SU(),
+  P('FP Dual · Red Hat & Azure',350,'dblue'),
+  {type:'tax',name:'Material de Taller / EPIs',amount:100},
+  P('Erasmus+ · La Mercè Global',400,'dblue')
+];
+
+/* ============ MOTOR ONLINE DUAL-STACK (MQTT + PUERTO 443 HTTPS NTFY) ============ */
+const BROKERS=[
+  {name:'EMQX', url:'wss://broker.emqx.io:8084/mqtt'},
+  {name:'HiveMQ', url:'wss://broker.hivemq.com:8884/mqtt'},
+  {name:'Mosquitto', url:'wss://test.mosquitto.org:8081/mqtt'}
+];
+const NET={
+  active:false, isHost:false, myId:0, room:'', cid:'c_'+Math.random().toString(16).slice(2,10),
+  transport:null, client:null, sse:null, tHost:'', tAll:'', clientMap:{}, pending:{}, ver:0, lastVer:0, seen:new Set()
+};
+
+function trackMid(mid){
+  if(!mid)return false;
+  if(NET.seen.has(mid))return true;
+  NET.seen.add(mid);
+  if(NET.seen.size>400){const first=NET.seen.values().next().value;NET.seen.delete(first)}
+  return false;
+}
+
+function connectNtfy(subTopics, onMsg, onStatus){
+  NET.transport='ntfy';
+  const joinedTopics=subTopics.map(t=>encodeURIComponent(t)).join(',');
+  const sseUrl=`https://ntfy.sh/${joinedTopics}/sse`;
+  onStatus('wait','Usando canal escolar HTTPS (puerto 443)…');
+  try{
+    if(NET.sse){try{NET.sse.close()}catch(e){}}
+    const es=new EventSource(sseUrl);
+    NET.sse=es;
+    const t0=Date.now();
+    const failTimer=setTimeout(()=>{
+      if(es.readyState!==1){onStatus('err','No se pudo abrir canal 443. Revisa tu conexión.')}
+    },7000);
+    es.onopen=()=>{
+      clearTimeout(failTimer);
+      onStatus('ok','Conectado (HTTPS 443 · Apto Wi-Fi)');
+    };
+    es.onmessage=ev=>{
+      try{
+        const wrap=JSON.parse(ev.data);
+        if(wrap.event!=='message'||!wrap.message)return;
+        if(wrap.time&&wrap.time*1000<t0-2500)return;
+        const payload=JSON.parse(wrap.message);
+        if(trackMid(payload._mid))return;
+        onMsg(wrap.topic, payload);
+      }catch(e){}
+    };
+    es.onerror=()=>{
+      if(es.readyState===2)onStatus('err','Conexión 443 interrumpida. Reintentando…');
+    };
+  }catch(e){
+    onStatus('err','Error iniciando red 443: '+e.message);
+  }
+}
+
+function connectNetwork(subTopics, onReady, onMsg, onStatus){
+  let mqttIdx=0, settled=false;
+
+  const fallback443=()=>{
+    if(settled)return;
+    settled=true;
+    if(NET.client){try{NET.client.end(true)}catch(e){}}
+    connectNtfy(subTopics, onMsg, status=>{
+      onStatus(status==='ok'?'ok':status==='err'?'err':'wait', arguments[1]||status);
+    });
+    // Re-wrap cleanly:
+  };
+
+  // Wrapper limpio para que ntfy llame a onReady una vez abierto
+  const start443=()=>{
+    if(settled)return;
+    settled=true;
+    if(NET.client){try{NET.client.end(true)}catch(e){}}
+    NET.transport='ntfy';
+    const joinedTopics=subTopics.map(t=>encodeURIComponent(t)).join(',');
+    const es=new EventSource(`https://ntfy.sh/${joinedTopics}/sse`);
+    NET.sse=es;
+    const t0=Date.now();
+    let opened=false;
+    onStatus('wait','Red restringida detectada → conectando por HTTPS (443)…');
+    const timeout=setTimeout(()=>{
+      if(!opened)onStatus('err','Sin acceso a internet o firewall extremo.');
+    },7500);
+    es.onopen=()=>{
+      clearTimeout(timeout);
+      if(!opened){opened=true;onStatus('ok','Conectado (Canal HTTPS 443)');onReady();}
+    };
+    es.onmessage=ev=>{
+      try{
+        const wrap=JSON.parse(ev.data);
+        if(wrap.event!=='message'||!wrap.message)return;
+        if(wrap.time&&wrap.time*1000<t0-2500)return;
+        const payload=JSON.parse(wrap.message);
+        if(trackMid(payload._mid))return;
+        onMsg(wrap.topic, payload);
+      }catch(e){}
+    };
+    es.onerror=()=>{if(!opened&&es.readyState===2)onStatus('err','No se pudo conectar al servidor.')};
+  };
+
+  if(!window.mqtt){start443();return}
+
+  const tryMqtt=()=>{
+    if(settled)return;
+    if(mqttIdx>=BROKERS.length){start443();return}
+    const b=BROKERS[mqttIdx++];
+    onStatus('wait',`Conectando (${b.name})…`);
+    if(NET.client){try{NET.client.end(true)}catch(e){}}
+    const cl=window.mqtt.connect(b.url,{
+      clientId:'merce_'+NET.cid+'_'+Math.random().toString(16).slice(2,5),
+      clean:true, connectTimeout:2500, reconnectPeriod:3000, keepalive:20
+    });
+    NET.client=cl;
+    const timer=setTimeout(()=>{
+      if(!settled&&!cl.connected){try{cl.end(true)}catch(e){} tryMqtt()}
+    },2600);
+    cl.on('connect',()=>{
+      clearTimeout(timer);
+      if(!settled){
+        settled=true; NET.transport='mqtt';
+        subTopics.forEach(t=>cl.subscribe(t));
+        onStatus('ok',`Conectado (${b.name})`);
+        onReady();
+      }
+    });
+    cl.on('error',()=>{
+      if(!settled){clearTimeout(timer);try{cl.end(true)}catch(e){} tryMqtt()}
+    });
+    cl.on('message',(topic,payload)=>{
+      try{
+        const raw=typeof payload==='string'?payload:new TextDecoder().decode(payload);
+        const msg=JSON.parse(raw);
+        if(trackMid(msg._mid))return;
+        onMsg(topic,msg);
+      }catch(e){}
+    });
+  };
+  tryMqtt();
+}
+
+function sendMsg(topic, msg){
+  if(!NET.active)return;
+  msg._mid=NET.cid+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+  if(NET.transport==='mqtt'&&NET.client?.connected){
+    NET.client.publish(topic,JSON.stringify(msg));
+  }else if(NET.transport==='ntfy'){
+    fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`,{
+      method:'POST',
+      body:JSON.stringify(msg)
+    }).catch(()=>{});
+  }
+}
+
+function serializeState(){
+  NET.ver++;
+  return {
+    ver:NET.ver, cur:G.cur, phase:G.phase, doubles:G.doubles, sum:G.sum, logs:G.logs.slice(-10),
+    players:G.players.map(({tok,...rest})=>rest),
+    owned:TILES.map((t,i)=>t.owner>=0?[i,t.owner,t.houses,t.mort?1:0]:null).filter(Boolean)
+  };
+}
+function pubAll(msg){if(NET.active&&NET.isHost)sendMsg(NET.tAll,msg)}
+function pubHost(msg){if(NET.active)sendMsg(NET.tHost,msg)}
+function syncState(){if(NET.active&&NET.isHost)pubAll({type:'STATE', data:serializeState()})}
+function fxBroadcast(kind, payload={}){if(NET.active&&NET.isHost)pubAll({type:'FX', kind, ...payload})}
+
+async function askPlayer(p, html, opts=['OK']){
+  if(p.isBot)return 0;
+  if(!NET.active||p.id===NET.myId)return modal(html, opts);
+  const reqId='r_'+Math.random().toString(36).slice(2);
+  toast(`⏳ Esperando decisión de ${p.name}…`,2600);
+  return new Promise(res=>{
+    NET.pending[reqId]=res;
+    pubAll({type:'ASK', targetId:p.id, reqId, html, opts});
+  });
+}
+
+function applyRemoteState(s){
+  if(s.ver&&s.ver<=NET.lastVer)return;
+  if(s.ver)NET.lastVer=s.ver;
+  const prevPos=G.players.map(p=>p.pos);
+  G.cur=s.cur; G.phase=s.phase; G.doubles=s.doubles; G.sum=s.sum; G.logs=s.logs;
+  const el=$('log');el.innerHTML=G.logs.slice(-6).map(x=>'• '+x).join('<br>');el.scrollTop=el.scrollHeight;
+
+  s.players.forEach((sp,idx)=>{
+    let p=G.players[idx];
+    if(!p){p={...sp};makeToken(p);G.players[idx]=p;teleport(p,sp.pos)}
+    else{
+      const oldPos=prevPos[idx];Object.assign(p,sp);p.tok.visible=p.alive;
+      if(oldPos!==sp.pos){
+        const steps=(sp.pos-oldPos+40)%40;
+        if(steps>0&&steps<=14)(async()=>{
+          for(let k=0;k<steps;k++){
+            const from=(oldPos+k)%40, to=(from+1)%40, a=tokenPos(p,from), b=tokenPos(p,to);
+            await tween(120,u=>p.tok.position.set(a.x+(b.x-a.x)*u,.085+Math.sin(u*Math.PI)*.3,a.z+(b.z-a.z)*u));
+            SFX.step(k);
+          }
+        })();
+        else teleport(p,sp.pos);
+      }
+    }
+  });
+  const mapOwned=new Map((s.owned||[]).map(([i,o,h,m])=>[i,{o,h,m}]));
+  TILES.forEach((t,i)=>{
+    const entry=mapOwned.get(i), no=entry?entry.o:-1, nh=entry?entry.h:0, nm=entry?!!entry.m:false;
+    const chB=t.houses!==nh;
+    t.owner=no; t.houses=nh; t.mort=nm;
+    mark(i);if(chB)renderBld(i,true);
+  });
+  ui();
+}
+
+/* ============ CARTAS DE ROLEPLAY Y EFECTOS ============ */
+const dar=async(p,n)=>{p.money+=n;coin(p,n);ui();syncState()};
+const quitar=(p,n)=>pay(p,-1,n);
+const irA=async(p,n)=>{const d=(n-p.pos+40)%40;if(d)await moveTo(p,d);await land(p)};
+const porNivel=(p,t)=>t[p.nivel]||0;
+const esEstud=p=>p.nivel==='PFI'||p.nivel==='CFGM';
+const duenoEst=p=>TILES.some(t=>t.type==='station'&&t.owner===p.id);
+const cadaUno=async(p,T,n)=>{for(const o of T){if(o===p||!p.alive||!o.alive)continue;n>0?await pay(o,p.id,n):await pay(p,o.id,-n)}};
+
+const DECKS={
+  chance:{i:0,cards:[
+    {t:'Cae IsardVDI en pleno examen: Informática despliega servidor local (+€100); el resto paga €45 por entregas tardías.',neg:p=>p.rama!=='info',fx:p=>p.rama==='info'?dar(p,100):quitar(p,45)},
+    {t:'Inspección en la ITV Applus+ Motors de al lado: ¿Llevas el coche de prácticas a revisión?',ask:p=>p.isBot?null:['Pasar ITV (-€30, si apruebo +€100)','Pasar de largo'],fx:async(p,T,ans)=>{if(ans===0){await quitar(p,30);if(Math.random()<0.65){toast('¡ITV favorable!');await dar(p,100)}else toast('Falta leve en luces...')}}},
+    {t:'Premio Barcelona FP & DonaTIC: PFI €60, CFGM €110, CFGS €190, CEFP €240.',fx:p=>dar(p,porNivel(p,{PFI:60,CFGM:110,CFGS:190,CEFP:240}))},
+    {t:'El profe de Audiovisuals busca equipo de rodaje en el plató de La Mercè. ¿Te apuntas?',ask:p=>p.isBot?null:['Rodar toda la tarde (+€90)','Descansar en el Patio'],fx:async(p,T,ans)=>{if(ans===0)await dar(p,90)}},
+    {t:'Huelga en Bus V3 / Metro L10S Foc: si tienes una parada cobras €60; si no, llegas tarde y retrocedes 3 casillas.',neg:p=>!duenoEst(p),fx:async p=>{if(duenoEst(p))return dar(p,60);teleport(p,(p.pos+37)%40);syncState();await land(p)}},
+    {t:'Avanza hasta Inicio (c/ dels Motors 122) y realiza la Evaluación Trimestral.',fx:p=>irA(p,0)},
+    {t:'Excursión técnica a Fira Barcelona (MWC): avanza hasta el Metro L9S Fira.',fx:p=>irA(p,35)},
+    {t:'¡Te pillan en el pasillo sin pase ni justificante! Directo a Direcció.',neg:1,fx:p=>goJail(p)},
+    {t:'Consergeria te firma un Justificante oficial: sal gratis de Direcció.',fx:async p=>{p.jailFree++;syncState()}},
+    {t:'Jornada de Puertas Abiertas (27 d\'abril): Imagen Personal y Audiovisuals cobran €90; el resto €30.',fx:p=>dar(p,(p.rama==='img'||p.rama==='media')?90:30)},
+    {t:'Revisión de EPIs y batas en Taller: Automoción paga €70 de material; el resto cobra €20 de orden.',neg:p=>p.rama==='auto',fx:p=>p.rama==='auto'?quitar(p,70):dar(p,20)},
+    {t:'Taller de Rellotgeria FM21 (único en España): Precisión cobra €110 por calibrar relojes; el resto paga €20.',neg:p=>p.rama!=='prec',fx:p=>p.rama==='prec'?dar(p,110):quitar(p,20)},
+    {t:'Convenio Xarxa EmpresaFP (SEAT / Almirall / Kern): CFGS y CEFP cobran €90; PFI y CFGM €45.',fx:p=>dar(p,esEstud(p)?45:90)},
+    {t:'Revisión de proyectos en Moodle: pagas €25 por cada mejora construida.',neg:1,fx:async p=>{let n=0;TILES.forEach(t=>{if(t.owner===p.id)n+=t.houses});await quitar(p,n*25)}}
+  ]},
+  chest:{i:0,cards:[
+    {t:'Un compañero comparte los apuntes en el grupo de SMX/DAW: cobras €50 de ahorro.',fx:p=>dar(p,50)},
+    {t:'Bocadillo especial en La Cantina del Mercè: pagas €35 por invitar al grupo.',neg:1,fx:p=>quitar(p,35)},
+    {t:'Colecta para el viaje de fin de curso: cobras €15 de cada compañero.',fx:(p,T)=>cadaUno(p,T,15)},
+    {t:'Cumpleaños en la Pista del Patio: pagas €15 a cada alumno.',neg:1,fx:(p,T)=>cadaUno(p,T,-15)},
+    {t:'¿Ayudas en Consergeria a repartir el correo @lamerce.com o te vas al bar?',ask:p=>p.isBot?null:['Ayudar (+€60)','Ir al bar (-€20)'],fx:async(p,T,ans)=>{if(ans===0)await dar(p,60);else await quitar(p,20)}},
+    {t:'Prácticas FCT en empresas de Zona Franca: PFI €70, CFGM €120, CFGS €160, CEFP €210.',fx:p=>dar(p,porNivel(p,{PFI:70,CFGM:120,CFGS:160,CEFP:210}))},
+    {t:'Se cae el Wi-Fi del pabellón: Informática lo repara (+€70); el resto gasta €25 en datos.',neg:p=>p.rama!=='info',fx:p=>p.rama==='info'?dar(p,70):quitar(p,25)},
+    {t:'El delegado te debe un favor: recibes un Justificante Médico.',fx:async p=>{p.jailFree++;syncState()}},
+    {t:'Te llaman por megafonía desde Jefatura d\'Estudis: ve a Direcció.',neg:1,fx:p=>goJail(p)},
+    {t:'Favor de departamento: Info monta Red Hat (+€60), Media graba promo (+€75), Auto cambia pastillas (+€80), Imagen maquilla orla (+€70), Precisión vuela dron (+€90).',fx:p=>dar(p,{info:60,media:75,auto:80,img:70,prec:90}[p.rama])},
+    {t:'Foto de orla del Mercè: pagas €10 por cada propiedad que gestiones.',neg:1,fx:p=>quitar(p,10*TILES.filter(t=>t.owner===p.id).length)},
+    {t:'Hora libre en el Patio: avanza hasta la Pista Poliesportiva.',fx:p=>irA(p,20)},
+    {t:'Rifa de la Cantina: ganas €25 y un Cafè Doble gratis en tu mochila.',fx:async p=>{inv(p).cafe++;await dar(p,25)}}
+  ]}
+};
+Object.values(DECKS).forEach(d=>d.cards.sort(()=>Math.random()-.5));
+
+async function drawCard(p,type){
+  const d=DECKS[type], c=d.cards[d.i++%d.cards.length];
+  SFX.card();fxBroadcast('sfx',{name:'card'});
+  const neg=typeof c.neg==='function'?c.neg(p):!!c.neg;
+  let ans=0;
+  if(p.isBot){
+    const msg=`${type==='chest'?'💬 Chat':'📢 Aviso'} (${p.name}): ${c.t}`;
+    toast(msg,2600);fxBroadcast('toast',{msg});await sleep(1050);
+  }else{
+    const opts=c.ask?c.ask(p):['Entendido'];
+    ans=await askPlayer(p,`<h3>${type==='chest'?'💬 Chat de Classe':'📢 Aviso del Profesor'}</h3><p>${c.t}</p>`,opts||['Entendido']);
+  }
+  if(neg&&await hackIgnora(p)){
+    SFX.hack();fxBroadcast('sfx',{name:'hack'});
+    log(`💻 ${p.name} usa Acceso Root e ignora el aviso negativo`);syncState();return;
+  }
+  await c.fx(p,G.players.filter(x=>x.alive),ans);
+}
+
+/* ============ LA MOCHILA ============ */
+const inv=p=>p.mochila||(p.mochila={chuleta:0,cafe:0,soborno:0});
+const MOCHILA={
+  chuleta:{n:'Chuleta Indetectable',precio:50,ico:'📄',d:'Evita pagar el alquiler al caer en un aula rival.'},
+  justificante:{n:'Justificante SAGA',precio:80,ico:'🩺',d:'Sales de Direcció al instante (botón 🔓).'},
+  cafe:{n:'Cafè de la Cantina',precio:40,ico:'☕',d:'Tiras un dado extra en tu próxima tirada.'},
+  soborno:{n:'Favor de Consergeria',precio:100,ico:'💼',d:'Intercambia un aula del mismo valor o espía los 3 próximos Avisos.'}
+};
+
+async function abrirMochila(p=cur()){
+  const ks=Object.keys(MOCHILA), I=inv(p);
+  while(true){
+    const r=await askPlayer(p,
+      `<h3>🎒 Mochila de ${p.name}</h3><p>Saldo: <b>€${p.money}</b></p>`+
+      ks.map(k=>`<p style="text-align:left;background:#f7f9fc;padding:7px 9px;border-radius:8px;border:1px solid #e1e8f5"><b>${MOCHILA[k].ico} ${MOCHILA[k].n}</b> · <span style="color:#e6007e">€${MOCHILA[k].precio}</span> · tienes <b>${k==='justificante'?p.jailFree:I[k]}</b><br><small style="color:#555">${MOCHILA[k].d}</small></p>`).join(''),
+      [...ks.map(k=>`Comprar ${MOCHILA[k].ico} (€${MOCHILA[k].precio})`),'💼 Usar Favor de Consergeria','Cerrar']
+    );
+    if(r===ks.length+1)return;
+    if(r===ks.length){await usarSoborno(p);ui();syncState();continue}
+    const k=ks[r], it=MOCHILA[k];
+    if(p.money<it.precio){SFX.pay();toast('No tienes suficiente saldo');continue}
+    p.money-=it.precio;k==='justificante'?p.jailFree++:I[k]++;
+    SFX.buy();fxBroadcast('sfx',{name:'buy'});
+    burst(p.tok.position.x,p.tok.position.z,10,['#00d4c8','#ffd200']);
+    log(`🎒 ${p.name} compra ${it.n}`);ui();syncState();
+  }
+}
+function dadoExtra(p){if(inv(p).cafe>0){inv(p).cafe--;const x=1+Math.floor(Math.random()*6);log(`☕ ${p.name} toma Cafè de la Cantina: +${x}`);return x}return 0}
+async function usarSoborno(p){
+  const I=inv(p);if(I.soborno<1){toast('No tienes ningún Favor de Consergeria');return}
+  const o=await askPlayer(p,'<h3>💼 Favor de Consergeria</h3>',['Intercambiar aula del mismo valor','Espiar próximos 3 Avisos','Cancelar']);
+  if(o===2)return;
+  if(o===1){const d=DECKS.chance;I.soborno--;await askPlayer(p,'<h3>👁️ Próximos 3 Avisos</h3>'+[0,1,2].map(k=>`<p style="text-align:left"><b>${k+1}.</b> ${d.cards[(d.i+k)%d.cards.length].t}</p>`).join(''));return}
+  const pr=[];TILES.forEach((a,i)=>{if(a.type==='prop'&&a.owner===p.id&&!a.houses)TILES.forEach((b,j)=>{if(b.type==='prop'&&b.owner>=0&&b.owner!==p.id&&!b.houses&&b.price===a.price)pr.push([i,j])})});
+  if(!pr.length){await askPlayer(p,'<p>No hay aulas del mismo precio sin mejoras para intercambiar.</p>');return}
+  const r=await askPlayer(p,'<h3>¿Qué intercambio ejecutas?</h3>',[...pr.map(([i,j])=>`${TILES[i].name} ⇄ ${TILES[j].name} (${G.players[TILES[j].owner].name})`),'Cancelar']);
+  if(r>=pr.length)return;
+  const[i,j]=pr[r],ow=TILES[j].owner;TILES[j].owner=p.id;TILES[i].owner=ow;I.soborno--;
+  mark(i);mark(j);SFX.buy();log(`💼 ${p.name} intercambia ${TILES[i].name} ⇄ ${TILES[j].name}`);
+}
+
+/* ============ EVALUACIÓN TRIMESTRAL Y HABILIDADES ROLEPLAY ============ */
+const PREG={
+  info:[['¿Qué servicio de la nube del Mercè virtualiza aulas?',['IsardVDI','SteamCloud','Dropbox'],0],['¿Qué puerto usa HTTPS por defecto?',['80','443','22'],1],['¿Qué comando muestra las IPs de red en Linux?',['ip a','dir /w','netshow'],0],['¿Qué protocolo asigna IPs automáticamente?',['DHCP','SMTP','FTP'],0]],
+  media:[['¿Qué tasa de fotogramas es estándar en cine?',['24 fps','90 fps','12 fps'],0],['¿Qué conector balanceado usa el audio profesional?',['XLR (Canon)','RCA','Jack 2.5'],0],['¿Qué mide el diafragma (f/) en cámara?',['Apertura de luz','Batería','Resolución 4K'],0],['¿Qué formato guarda vídeo con canal alfa?',['ProRes 4444','MP3','WAV'],0]],
+  auto:[['¿Cuántos tiempos tiene un motor Otto de gasolina?',['2','4','6'],1],['¿De qué color es el cableado de alta tensión en vehículos híbridos/EV?',['Naranja','Verde','Blanco'],0],['¿Qué sincroniza cigüeñal y árbol de levas?',['Correa/cadena distribución','Alternador','Bujía'],0],['¿Qué líquido transmite la presión en los frenos?',['Líquido DOT','Refrigerante','Valvulina'],0]],
+  img:[['¿Qué matiz neutraliza los reflejos naranjas en el cabello?',['Azul','Rojo','Amarillo'],0],['¿Cuál es el pH saludable aproximado de la piel?',['5,5','9,0','2,0'],0],['¿Qué capa de la piel es la más superficial?',['Epidermis','Dermis','Hipodermis'],0],['¿Para qué sirve el látex líquido en caracterización?',['Efectos especiales y prótesis','Fijar uñas','Desmaquillar'],0]],
+  prec:[['¿Qué regula el ritmo de un reloj mecánico?',['Escape y volante','La corona','La correa'],0],['¿Qué piedra sintética reduce la fricción en ejes de reloj?',['Rubí','Cuarzo','Ónix'],0],['¿Qué instrumento mide décimas y centésimas con nonio?',['Pie de rey / Calibre','Cinta métrica','Escuadra'],0],['¿Qué altura máxima legal suele tener un dron en categoría abierta?',['120 m','1.500 m','15 m'],0]]
+};
+
+async function examenTrimestral(p){
+  p.tiempo=true;const bank=PREG[p.rama],[q,ops,ok]=bank[Math.floor(Math.random()*bank.length)];
+  if(p.isBot){
+    if(Math.random()<0.72){p.money+=200;coin(p,200);log(`📝 ${p.name} aprueba Evaluación: +€200`)}
+    else{p.money+=100;log(`📝 ${p.name} va a recuperación: +€100 / -€30`);await pay(p,-1,30)}
+    ui();syncState();return;
+  }
+  const ord=[0,1,2].sort(()=>Math.random()-.5);
+  const r=await askPlayer(p,`<h3>📝 Evaluación Trimestral (${RAMAS[p.rama].ico})</h3><p>${q}</p>`,ord.map(i=>ops[i]));
+  if(ord[r]===ok){p.money+=200;SFX.quizOk();fxBroadcast('sfx',{name:'quizOk'});coin(p,200);log(`📝 ¡${p.name} aprueba en La Mercè! +€200`)}
+  else{p.money+=100;SFX.quizFail();fxBroadcast('sfx',{name:'quizFail'});log(`📝 ${p.name} suspende: €100 y €30 recuperación`);await pay(p,-1,30)}
+  ui();syncState();
+}
+
+const contarTurno=p=>{if(p.rama==='info'||p.rama==='media')p.charge=(p.charge||0)+1};
+
+async function hackIgnora(p){
+  if(p.rama!=='info'||p.charge<4)return false;
+  if(p.isBot){p.charge=0;return true}
+  if(await askPlayer(p,'<h3>💻 Acceso Root (4/4)</h3><p>Tienes carga completa en el Moodle. ¿Ignoras este aviso negativo?</p>',['⚡ Sí, bloquear aviso','No, guardarla'])===0){p.charge=0;return true}
+  return false;
+}
+
+async function usarHabilidadActiva(p){
+  if((p.charge||0)<4)return;
+  if(p.rama==='info'){
+    const rv=G.players.filter(x=>x.alive&&x!==p);if(!rv.length)return;
+    let idx=0;
+    if(!p.isBot){
+      const r=await askPlayer(p,'<h3>🎣 Phishing en la red del aula</h3><p>Elige a quién quitar €25:</p>',[...rv.map(x=>`${x.name} (€${x.money})`),'Cancelar']);
+      if(r>=rv.length)return;idx=r;
+    }else idx=rv.reduce((b,x,i)=>x.money>rv[b].money?i:b,0);
+    p.charge=0;SFX.hack();fxBroadcast('sfx',{name:'hack'});
+    log(`💻 ${p.name} lanza script de phishing a ${rv[idx].name} (-€25)`);
+    await pay(rv[idx],p.id,25);ui();syncState();
+  }else if(p.rama==='media'){
+    p.charge=0;p.doubleRent=true;
+    await dar(p,40);
+    log(`🎬 ${p.name} lanza Estreno en Plató (+€40 y x2 en su próximo cobro)`);
+    ui();syncState();
+  }
+}
+
+async function alquilerFinal(p,t){
+  let r=rent(t);
+  const ow=G.players[t.owner];
+  if(t.type==='station'){if(p.rama==='auto')return 0;if(ow.rama==='auto')r*=2}
+  if(ow.doubleRent){r*=2;ow.doubleRent=false;log(`🎬 ¡Estreno en Plató activo! ${ow.name} cobra el doble`)}
+  if(inv(p).chuleta>0&&r>0){
+    if(p.isBot){if(r>=50){inv(p).chuleta--;log(`📄 ${p.name} usa Chuleta y evita €${r}`);return 0}}
+    else{
+      const use=await askPlayer(p,`<h3>📄 ¿Usar Chuleta Indetectable?</h3><p>Alquiler en ${t.name}: <b>€${r}</b> (tienes ${inv(p).chuleta}).</p>`,[`📄 Usar Chuleta (pagar €0)`,`Pagar €${r}`]);
+      if(use===0){inv(p).chuleta--;SFX.hack();log(`📄 ${p.name} usa Chuleta y esquiva €${r}`);return 0}
+    }
+  }
+  return r;
+}
+
+function cambioLook(p){
+  if(p.rama==='img'&&!p.look){p.look=true;SFX.card();fxBroadcast('sfx',{name:'card'});log(`✂️ ${p.name} usa Caracterización FX y esquiva Direcció`);return true}
+  return false;
+}
+async function controlTiempo(p,sum){
+  if(p.rama!=='prec'||!p.tiempo||p.isBot)return sum;
+  const r=await askPlayer(p,`<h3>⏱️ Calibración Milimétrica</h3><p>Has sacado <b>${sum}</b>. ¿Ajustas tus dados?</p>`,[`Sumar +1 (${sum+1})`,`Restar −1 (${Math.max(2,sum-1)})`,'Dejar igual']);
+  if(r===2)return sum;p.tiempo=false;return r===0?sum+1:Math.max(2,sum-1);
+}
+
+/* ============ TABLERO Y MAQUETA REALISTA DE L'INSTITUT MARE DE DÉU DE LA MERCÈ ============ */
+function tileGeo(i){const s=Math.floor(i/10),k=i%10,corner=k===0,a=corner?4.3:3.2-.8*(k-1);let x=a,z=4.3;for(let r=0;r<s;r++)[x,z]=[-z,x];return{x,z,w:corner?1.4:.8,d:1.4,rot:-90*s,corner}}
+function tileTex(t,corner,w,h){
+  return canvasTex(w,h,g=>{
+    const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,corner?'#fff6d6':'#f7fbf2');grad.addColorStop(1,'#dfecd6');
+    g.fillStyle=grad;g.fillRect(0,0,w,h);g.strokeStyle='#152238';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);
+    g.textAlign='center';g.textBaseline='middle';
+    const T=(s,x,y,sz,col,ww)=>{g.font=`bold ${sz}px 'Segoe UI',Arial`;g.fillStyle=col||'#111';ww?wrap(g,s,x,y,ww,sz*1.12):g.fillText(s,x,y)};
+    if(corner){const L={go:['INICIO','c/ Motors 122 · €200','#c62828'],jail:['DIRECCIÓ','Jefatura Estudis','#e65100'],park:['PATIO','Pista La Mercè','#2e7d32'],gojail:['¡PILLADO!','A Direcció','#b71c1c']}[t.type];g.fillStyle='rgba(255,255,255,0.55)';g.fillRect(20,20,w-40,h-40);T(L[0],w/2,84,60,L[2]);T(L[1],w/2,h-56,30,'#152238');return}
+    if(t.type==='prop'){g.fillStyle=GROUPS[t.group];g.fillRect(8,8,w-16,88);g.fillStyle='rgba(255,255,255,0.22)';g.fillRect(8,8,w-16,24);g.strokeStyle='#152238';g.lineWidth=6;g.strokeRect(8,8,w-16,88);T(t.name,w/2,152,29,'#111',w-24);g.fillStyle='#152238';g.fillRect(30,h-66,w-60,46);T('€'+t.price,w/2,h-42,35,'#ffd200')}
+    else if(t.type==='chance'||t.type==='chest')T(t.name.toUpperCase(),w/2,64,31,t.type==='chance'?'#d81b8a':'#1565c0',w-24);
+    else{T(t.name,w/2,64,28,'#111',w-24);const pr=t.price||t.amount;if(pr){g.fillStyle='#152238';g.fillRect(36,h-64,w-72,44);T('€'+pr,w/2,h-41,34,'#ffd200')}}
+  });
+}
+
+function icon(type){
+  if(!type)return null;const g=new THREE.Group(),A=(...o)=>g.add(...o),spin=(o,s)=>anim.push((t,dt)=>{o.rotation.y+=dt*s});
+  if(type==='truck')A(Box(.34,.2,.2,'#d32f2f',-.06,.2,0),Box(.14,.17,.2,'#eceff1',.17,.185,0),Box(.1,.08,.19,'#29b6f6',.19,.22,0),...[-.15,.04,.17].flatMap(x=>[-.11,.11].map(z=>Cyl(.05,.04,'#1a1a1a',x,.06,z,Math.PI/2))));
+  else if(type==='tunnel')A(Box(.52,.32,.22,'#5d4037',0,.16,0),Box(.28,.22,.24,'#0d1117',0,.11,0),Box(.16,.16,.04,'#d32f2f',0,.38,.1));
+  else if(type==='law')A(Box(.42,.2,.28,'#5d4037',0,.1,0),Box(.44,.04,.3,'#8d6e63',0,.21,0),Cyl(.06,.09,'#fff',-.08,.26,0),Cyl(.06,.09,'#6d4c41',.08,.26,0));
+  else if(type==='elec'){const b=Sph(.14,'#00e5ff',0,.32,0,{e:0x00b0ff,ei:.55,r:.2});A(b,Box(.26,.06,.2,'#263238',0,.11,0,{m:.5}));anim.push(t=>b.scale.setScalar(1+Math.sin(t*4)*.1))}
+  else if(type==='chance'||type==='tax'){const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:glyph(type==='chance'?'?':'€',type==='chance'?'#e6007e':'#f59e0b'),transparent:true,side:THREE.DoubleSide}));m.position.y=.38;g.add(m);spin(m,2.2);if(type==='tax')A(...[0,1,2].map(j=>Cyl(.15,.045,'#ffd200',0,.03+j*.048,0,{m:.7,r:.25})))}
+  else if(type==='chest')A(Box(.42,.18,.26,'#1565c0',0,.09,0),Cyl(.13,.42,'#1e88e5',0,.2,0,0,Math.PI/2),Box(.07,.09,.04,'#ffd200',0,.16,.14,{m:.7}));
+  else if(type==='park')A(Box(.46,.04,.14,'#8d6e63',0,.1,0),Box(.46,.1,.04,'#8d6e63',0,.18,-.06),Cyl(.02,.1,'#263238',-.18,.05,0),Cyl(.02,.1,'#263238',.18,.05,0));
+  else if(type==='jail')A(Box(.56,.03,.42,'#ff8f00',0,.015,0),Box(.56,.03,.04,'#37474f',0,.38,.2),Box(.56,.03,.04,'#37474f',0,.38,-.2),...[-.2,-.1,0,.1,.2].flatMap(x=>[Cyl(.015,.35,'#546e7a',x,.2,.2,{m:.6}),Cyl(.015,.35,'#546e7a',x,.2,-.2,{m:.6})]));
+  else if(type==='gojail'){A(Cyl(.1,.28,'#0d47a1',0,.14,0),Sph(.08,'#ffcc99',0,.34,0),Cyl(.09,.04,'#0d47a1',0,.42,0));const s=Sph(.055,'#ff1744',0,.56,0,{e:0xff1744,ei:.9});A(s);anim.push(t=>s.visible=Math.sin(t*10)>0)}
+  else if(type==='go'){const ar=Cone(.18,.28,'#e53935',-.28,.06,0);ar.rotation.z=Math.PI/2;A(Box(.44,.06,.16,'#e53935',.06,.06,0),ar)}
+  return g;
+}
+
+/* Base del tablero realista con marco metálico */
+root.add(Box(10.8,.32,10.8,'#082147',0,-.16,0,{r:.45,m:.22}));
+root.add(Box(10.98,.08,10.98,'#ffd200',0,-.02,0,{r:.28,m:.55}));
+
+/* Terreno central realista (Carrer dels Motors + Patio + Jardines + Pasos de cebra) */
+plane(7.2,7.2,canvasTex(1024,1024,(g,w,h)=>{
+  // Base césped y pavimento urbano
+  g.fillStyle='#bfc9d1';g.fillRect(0,0,w,h);
+  // Jardines frontales de Carrer Motors
+  g.fillStyle='#5c8746';g.fillRect(46,h-210,w-92,155);
+  // Zona verde trasera + pista patio
+  g.fillStyle='#638f4d';g.fillRect(46,48,w-92,160);
+  // Pista poliesportiva realista
+  g.fillStyle='#2e6f56';g.fillRect(72,h-350,210,130);
+  g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(82,h-340,190,110);
+  g.beginPath();g.moveTo(177,h-340);g.lineTo(177,h-230);g.stroke();
+  g.beginPath();g.arc(177,h-285,22,0,7);g.stroke();
+  // Zona ITV Applus (esquina superior derecha del campus)
+  g.fillStyle='#546e7a';g.fillRect(w-270,80,200,115);
+  g.strokeStyle='#ffb300';g.lineWidth=3;g.strokeRect(w-264,86,188,103);
+  // Asfalto de Carrer dels Motors y Pg. Zona Franca alrededor
+  g.strokeStyle='#323d47';g.lineWidth=52;g.strokeRect(30,30,w-60,h-60);
+  g.strokeStyle='#ffd200';g.lineWidth=4;g.setLineDash([20,18]);g.strokeRect(30,30,w-60,h-60);
+  g.setLineDash([]);
+  // Pasos de peatones frente al instituto
+  g.fillStyle='#f5f7fa';
+  for(let x=w/2-65;x<w/2+65;x+=18)g.fillRect(x,h-52,10,44);
+  // Acera entrada instituto
+  g.fillStyle='#d8d3c8';g.fillRect(w/2-210,h-170,420,110);
+}),.012,root);
+
+const tiles=[],picks=[];
+TILES.forEach((t,i)=>{
+  t.owner=-1;t.houses=0;t.mort=false;
+  const gm=tileGeo(i), e=new THREE.Group();e.position.set(gm.x,0,gm.z);e.rotation.y=THREE.MathUtils.degToRad(gm.rot);root.add(e);
+  e.add(Box(gm.w,.08,gm.d,'#cfd8dc',0,.04,0));
+  plane(gm.w-.02,gm.d-.02,tileTex(t,gm.corner,gm.corner?448:256,448),.083,e);
+  const ic=icon(t.type==='prop'?null:(t.icon||t.kind||t.type));if(ic){ic.position.set(0,.086,gm.corner?.1:.2);if(gm.corner)ic.scale.setScalar(1.42);e.add(ic)}
+  let bar=null;if(t.price){bar=new THREE.Mesh(new THREE.BoxGeometry(gm.w-.1,.07,.08),new THREE.MeshStandardMaterial({roughness:.4,metalness:.2}));bar.position.set(0,.11,gm.d/2-.06);bar.visible=false;bar.castShadow=true;e.add(bar)}
+  const bld=new THREE.Group();e.add(bld);
+  const pk=new THREE.Mesh(new THREE.PlaneGeometry(gm.w,gm.d),new THREE.MeshBasicMaterial({visible:false}));pk.rotation.x=-Math.PI/2;pk.position.y=.22;pk.userData.i=i;e.add(pk);picks.push(pk);
+  tiles[i]={e,bar,bld};
+});
+
+function deck(x,z,col,label){
+  const d=new THREE.Group();d.position.set(x,0,z);d.rotation.y=Math.PI/4;d.scale.setScalar(.8);root.add(d);
+  for(let k=0;k<5;k++)d.add(Box(1.22,.04,.82,k%2?'#fff':col,0,.035+k*.042,0));
+  plane(1.16,.76,canvasTex(256,160,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(8,8,w-16,h-16);g.fillStyle='#fff';g.font='bold 24px Arial';g.textAlign='center';g.textBaseline='middle';wrap(g,label,w/2,h/2-10,w-30,28)}),.255,d);
+}
+deck(-2.38,-2.38,'#1565c0','CHAT DE CLASSE');
+deck(2.38,2.38,'#e6007e','AVISOS DEL PROFE');
+
+/* MAQUETA REALISTA DEL INSTITUT MARE DE DÉU DE LA MERCÈ */
+(function buildRealLaMerce(){
+  const cmp=new THREE.Group();cmp.position.set(0,0,-0.15);root.add(cmp);
+
+  // 1. Edificio Principal (Porticado brutalista de hormigón + ventanas corridas + escalinata con barandilla roja, fiel a la foto)
+  const main=new THREE.Group();main.position.set(-0.65,0,0.42);cmp.add(main);
+  // Cuerpo superior con 2 bandas de ventanales realistas
+  main.add(Box(2.5,.42,.95,'#ddd6c9',0,.48,0,{map:texConcrete,r:.85}));
+  main.add(Box(2.54,.07,.99,'#90a4ae',0,.72,0,{r:.6}));
+  main.add(Box(2.52,.13,.02,'#ffffff',0,.4,.48,{map:texWindowBand,r:.15,m:.5}));
+  main.add(Box(2.52,.13,.02,'#ffffff',0,.58,.48,{map:texWindowBand,r:.15,m:.5}));
+  main.add(Box(2.52,.13,.02,'#ffffff',0,.48,-.48,{map:texWindowBand,r:.15,m:.5}));
+  // Planta baja retranqueada + pilares de hormigón del porche frontal (como en la foto)
+  main.add(Box(2.3,.27,.72,'#bdb7ab',0,.145,-.06,{map:texConcrete}));
+  [-1.08,-0.54,0,0.54,1.08].forEach(px=>main.add(Box(.1,.28,.1,'#d5cfc4',px,.15,.41,{map:texConcrete})));
+  // Escalinata frontal + barandillas rojas características de la entrada de c/ Motors
+  main.add(Box(.75,.06,.24,'#b0bec5',0,.04,.55),Box(.75,.04,.16,'#cfd8dc',0,.07,.51));
+  main.add(Box(.025,.12,.26,'#d32f2f',-.34,.12,.55),Box(.025,.12,.26,'#d32f2f',.34,.12,.55));
+  // Equipos clima / placas solares en cubierta
+  [-.7,0,.7].forEach(sx=>main.add(Box(.32,.07,.24,'#1a3a6c',sx,.77,-.1,{m:.6,r:.2})));
+
+  // 2. Pabellón Norte / Aulario de Informática y Audiovisuals
+  const aul=new THREE.Group();aul.position.set(-0.85,0,-0.75);cmp.add(aul);
+  aul.add(Box(2.4,.44,.52,'#e4ddd0',0,.23,0,{map:texConcrete}),Box(2.46,.06,.56,'#b85a42',0,.48,0,{r:.7}));
+  aul.add(Box(2.35,.15,.02,'#ffffff',0,.28,.27,{map:texWindowBand,r:.15,m:.5}));
+  // Antena parabólica / Telecomunicaciones (EED0)
+  aul.add(Cyl(.02,.18,'#546e7a',.9,.58,0),Sph(.09,'#eceff1',.9,.68,0,{m:.4}));
+
+  // 3. Hangar de Automoción, Carrosseria y Soldadura (lado derecho)
+  const tall=new THREE.Group();tall.position.set(1.38,0,-0.08);cmp.add(tall);
+  tall.add(Box(1.15,.46,1.62,'#cfd6dc',0,.24,0,{map:texConcrete}));
+  tall.add(Box(1.22,.08,1.68,'#546e7a',0,.5,0,{m:.35,r:.45}));
+  // Lucernarios en diente de sierra del taller
+  [-.45,0,.45].forEach(z=>tall.add(Box(1.0,.09,.18,'#90caf9',0,.57,z,{m:.5,r:.2})));
+  // Puertas enrollables de taller hacia el frente
+  [-.32,.28].forEach(x=>tall.add(Box(.42,.3,.04,'#37474f',x,.16,.82,{m:.5}),Box(.44,.04,.05,'#ffd200',x,.32,.82)));
+
+  // 4. Estació ITV Applus+ Motors (canon junto al instituto, en la esquina del mapa)
+  const itv=new THREE.Group();itv.position.set(1.9,0,-1.58);cmp.add(itv);
+  itv.add(Box(.88,.3,.54,'#eceff1',0,.16,0),Box(.92,.06,.58,'#ef6c00',0,.34,0),Box(.35,.2,.03,'#1e88e5',-.2,.12,.28));
+  const itvSign=new THREE.Mesh(new THREE.PlaneGeometry(.7,.14),new THREE.MeshBasicMaterial({map:canvasTex(256,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#ef6c00';g.fillRect(0,0,70,h);g.fillStyle='#1565c0';g.font='bold 28px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('ITV Applus+',165,h/2)})}));
+  itvSign.position.set(0,.28,.285);itv.add(itvSign);
+
+  // 5. La Cantina & Patio (mesas con sombrillas + canastas pista poliesportiva)
+  [[-1.95,1.28],[-1.55,1.28]].forEach(([x,z])=>{
+    cmp.add(Cyl(.11,.02,'#eceff1',x,.1,z),Cyl(.015,.22,'#546e7a',x,.11,z),Cone(.16,.07,'#e6007e',x,.24,z,8));
+  });
+  // Canastas pista poliesportiva
+  cmp.add(Cyl(.015,.22,'#fff',-2.25,.12,.02),Box(.02,.12,.16,'#fff',-2.22,.23,.02),
+          Cyl(.015,.22,'#fff',-0.95,.12,.02),Box(.02,.12,.16,'#fff',-0.98,.23,.02));
+
+  // 6. Muro perimetral de ladrillo + setos verdes de Carrer dels Motors + Letrero oficial
+  cmp.add(Box(1.85,.12,.08,'#9b5b44',-1.45,.07,1.42,{map:texBrick}),Box(1.45,.12,.08,'#9b5b44',1.45,.07,1.42,{map:texBrick}));
+  [-1.9,-1.2,-0.6,0.9,1.5,2.1].forEach(hx=>cmp.add(Box(.48,.14,.16,'#2e7d32',hx,.09,1.34)));
+
+  const sign=new THREE.Group();sign.position.set(0,.02,1.46);cmp.add(sign);
+  sign.add(Box(2.7,.25,.11,'#071b3d',0,.15,0));
+  const sPlane=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.21),new THREE.MeshBasicMaterial({map:canvasTex(640,64,(g,w,h)=>{g.fillStyle='#071b3d';g.fillRect(0,0,w,h);g.strokeStyle='#ffd200';g.lineWidth=4;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#ffd200';g.font='bold 27px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('INSTITUT MARE DE DÉU DE LA MERCÈ · BCN',w/2,h/2)})}));
+  sPlane.position.set(0,.15,.06);sign.add(sPlane);
+
+  // 7. Árboles frondosos realistas y farolas en el perímetro
+  [[-2.4,-1.2],[-1.7,-1.4],[0.5,-1.35],[2.55,1.1],[2.55,.3],[-2.4,1.35],[0.45,1.0]].forEach(([x,z])=>{
+    cmp.add(Cyl(.04,.18,'#5d4037',x,.1,z),Sph(.15,'#2e7d32',x,.28,z),Sph(.11,'#43a047',x+.06,.36,z-.04),Sph(.1,'#388e3c',x-.06,.33,z+.05));
+  });
+  [[-2.75,2.75],[2.75,2.75],[2.75,-2.75],[-2.75,-2.75]].forEach(([x,z])=>{
+    cmp.add(Cyl(.02,.46,'#37474f',x,.24,z),Sph(.06,'#fff59d',x,.48,z,{e:0xffeb3b,ei:1.1}));
+  });
+
+  // 8. Línea de Metro L10S / Bus TMB frente al centro
+  cmp.add(Box(5.6,.02,.28,'#455a64',0,.02,1.98),Box(5.6,.025,.025,'#cfd8dc',0,.038,1.92,{m:.8}),Box(5.6,.025,.025,'#cfd8dc',0,.038,2.04,{m:.8}));
+  const metro=new THREE.Group();
+  metro.add(Box(.76,.14,.15,'#eceff1',0,.095,0),Box(.78,.045,.155,'#e6007e',0,.06,0),Box(.11,.06,.16,'#263238',-.22,.105,0),Box(.11,.06,.16,'#263238',0,.105,0),Box(.11,.06,.16,'#263238',.22,.105,0));
+  metro.position.set(0,.02,1.98);cmp.add(metro);
+  anim.push(t=>{const u=((t*0.17)%1);metro.position.x=-2.4+u*4.8});
+})();
+
+/* Autobús TMB rojo (V3/109) + coches circulando por Carrer dels Motors */
+function busTMB(){
+  const g=new THREE.Group();
+  g.add(Box(.44,.16,.18,'#d32f2f',0,.11,0,{r:.35}),Box(.45,.04,.185,'#fff',0,.13,0),Box(.1,.1,.17,'#b3e5fc',.18,.13,0),Box(.025,.035,.035,'#fff59d',.22,.07,.055,{e:0xffee58,ei:.8}),Box(.025,.035,.035,'#fff59d',.22,.07,-.055,{e:0xffee58,ei:.8}));
+  [-.14,.14].forEach(x=>[-.09,.09].forEach(z=>g.add(Cyl(.045,.035,'#111',x,.045,z,Math.PI/2))));
+  return g;
+}
+function car(c){const g=new THREE.Group();g.add(Box(.28,.09,.15,c,0,.09,0,{r:.3,m:.3}),Box(.14,.08,.13,'#e3f2fd',-.02,.17,0),Box(.03,.035,.035,'#fff59d',.14,.09,.045,{e:0xffee58,ei:.8}),Box(.03,.035,.035,'#fff59d',.14,.09,-.045,{e:0xffee58,ei:.8}));[[-.09,-.075],[-.09,.075],[.09,-.075],[.09,.075]].forEach(([x,z])=>g.add(Cyl(.04,.035,'#111',x,.04,z,Math.PI/2)));return g}
+const vehicles=[busTMB(),car('#1e88e5'),car('#fdd835'),car('#00bcd4')];
+vehicles.forEach(v=>root.add(v));
+anim.push(t=>vehicles.forEach((c,j)=>{const u=((t*.12+j*1.0)%4+4)%4,s=Math.floor(u),k=u-s,R=3.36,a=R-2*R*k;const Q=[[a,R],[-R,a],[-R+2*R*k,-R],[R,-R+2*R*k]][s];c.position.set(Q[0],.014,Q[1]);c.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][s]}));
+
+/* ============ DADOS REALISTAS ============ */
+const dotTex=n=>canvasTex(128,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.strokeStyle='#d0d7e2';g.lineWidth=6;g.strokeRect(3,3,122,122);g.fillStyle=n===1?'#e6007e':'#101828';({1:[[.5,.5]],2:[[.25,.25],[.75,.75]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.25,.25],[.75,.25],[.25,.75],[.75,.75]],5:[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]],6:[[.25,.25],[.75,.25],[.25,.5],[.75,.5],[.25,.75],[.75,.75]]})[n].forEach(([x,y])=>{g.beginPath();g.arc(x*128,y*128,n===1?16:12,0,7);g.fill()})});
+const diceMats=[3,4,1,6,2,5].map(n=>new THREE.MeshStandardMaterial({map:dotTex(n),roughness:.35,metalness:.05}));
+const dice=[-.55,.55].map(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.46,.46,.46),diceMats);m.position.set(x,.25,2.45);m.castShadow=true;m.receiveShadow=true;root.add(m);return m});
+const UP={1:[0,0,0],6:[Math.PI,0,0],3:[0,0,Math.PI/2],4:[0,0,-Math.PI/2],2:[-Math.PI/2,0,0],5:[Math.PI/2,0,0]};
+
+async function rollDice(fixed=null){
+  const r=fixed||[1,2].map(()=>1+Math.floor(Math.random()*6));
+  const tg=r.map(v=>new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*6.28).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[v]))));
+  const sp=dice.map(()=>[0,0,0].map(()=>7+Math.random()*5)),e=new THREE.Euler(),q=new THREE.Quaternion();let tick=0;
+  await tween(980,k=>{dice.forEach((d,j)=>{e.set(k*sp[j][0]*2,k*sp[j][1]*2,k*sp[j][2]*2);q.setFromEuler(e);if(k>.65)q.slerp(tg[j],(k-.65)/.35);d.quaternion.copy(q);d.position.y=.25+Math.abs(Math.sin(k*Math.PI*2.5))*(1-k)*1.25});if(Math.floor(k*11)>tick){tick=Math.floor(k*11);SFX.diceTick()}});
+  dice.forEach((d,j)=>{d.quaternion.copy(tg[j]);d.position.y=.25});SFX.diceLand();vib(35);return r;
+}
+
+/* ============ ESTADO, FICHAS REALISTAS POR RAMA ============ */
+const COLORS=['#1e88e5','#ff3d57','#9c27b0','#ff9800'],NAMES=['Alumno 1','Alumno 2','Alumno 3','Alumno 4'];
+const G={players:[],cur:0,phase:'init',doubles:0,sum:0,logs:[]};
+const cur=()=>G.players[G.cur];
+const log=s=>{G.logs.push(s);const el=$('log');el.innerHTML=G.logs.slice(-6).map(x=>'• '+x).join('<br>');el.scrollTop=el.scrollHeight};
+$('log').onclick=()=>{if(!G.logs.length)return;SFX.click();modal('<h3>📜 Historial de la partida</h3><div style="text-align:left;font-size:12px;max-height:50vh;overflow:auto">'+G.logs.slice().reverse().map(x=>'<p>• '+x+'</p>').join('')+'</div>')};
+
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.026,10,32),new THREE.MeshBasicMaterial({color:'#ffd200'}));ring.rotation.x=Math.PI/2;ring.visible=false;root.add(ring);
+const ptrArrow=Cone(.1,.18,'#ffd200',0,0,0,12,{e:0xffab00,ei:.5});ptrArrow.rotation.x=Math.PI;ptrArrow.visible=false;root.add(ptrArrow);
+
+function makeToken(p){
+  const g=new THREE.Group(),c=p.color;
+  // Base metálica con color del jugador + figura según su rama real
+  g.add(Cyl(.16,.04,c,0,.02,0,{m:.35,r:.3}));
+  if(p.rama==='info'){
+    // Portátil SysAdmin con pantalla luminosa
+    g.add(Box(.24,.03,.18,'#263238',0,.055,0),Box(.24,.17,.025,'#263238',0,.15,-.08),Box(.2,.13,.015,'#00e5ff',0,.15,-.068,{e:0x00e5ff,ei:.6}));
+  }else if(p.rama==='auto'){
+    // Deportivo de taller
+    g.add(Box(.3,.09,.15,c,0,.1,0,{m:.4,r:.25}),Box(.14,.07,.13,'#e3f2fd',-.02,.17,0),...[-.09,.09].flatMap(x=>[-.08,.08].map(z=>Cyl(.04,.035,'#111',x,.05,z,Math.PI/2))));
+  }else if(p.rama==='media'){
+    // Cámara de cine / Plató
+    g.add(Box(.2,.13,.12,'#263238',-.02,.15,0),Cyl(.045,.1,'#111',.12,.15,0,0,Math.PI/2),Cyl(.045,.04,c,-.06,.24,0,Math.PI/2),Cyl(.045,.04,c,.04,.24,0,Math.PI/2));
+  }else if(p.rama==='img'){
+    // Espejo/busto estilista con corona dorada
+    g.add(Cyl(.04,.16,'#ffd200',0,.12,0,{m:.6}),Box(.18,.2,.03,c,0,.22,0),Box(.14,.16,.02,'#e0f7fa',0,.22,.015,{m:.7,r:.1}));
+  }else{
+    // Reloj de precisión / Dron
+    g.add(Cyl(.12,.06,'#ffd200',0,.14,0,{m:.7,r:.2}),Cyl(.1,.065,'#fff',0,.142,0),Cyl(.02,.05,'#ffd200',0,.23,0,{m:.7}));
+  }
+  root.add(g);p.tok=g;
+}
+function tokenPos(p,i){const gm=tileGeo(i),o=[[-.19,-.2],[.19,-.2],[-.19,.2],[.19,.2]][p.id];return{x:gm.x+o[0],z:gm.z+o[1]}}
+function teleport(p,i){p.pos=i;const q=tokenPos(p,i);p.tok.position.set(q.x,.085,q.z)}
+function burst(x,z,n=16,cols=['#ffd200','#e6007e','#00d4c8'],up=2.8,y=.35){for(let k=0;k<n;k++){const m=Box(.08,.08,.02,cols[k%cols.length],x,y,z,{e:cols[k%cols.length],ei:.35});root.add(m);fx.push({m,v:new THREE.Vector3((Math.random()-.5)*2.8,up+Math.random()*2.2,(Math.random()-.5)*2.8),life:1.15})}}
+function coin(p,amt=null){SFX.coin();fxBroadcast('sfx',{name:'coin'});burst(p.tok.position.x,p.tok.position.z,14,['#ffd200','#fff59d']);if(amt){floatText(`+€${amt}`,'#00e676',p.tok.position);fxBroadcast('float',{pid:p.id,txt:`+€${amt}`,col:'#00e676'})}vib(20)}
+
+async function moveTo(p,n){
+  for(let s=0;s<n;s++){
+    const to=(p.pos+1)%40,a=tokenPos(p,p.pos),b=tokenPos(p,to);
+    await tween(165,k=>p.tok.position.set(a.x+(b.x-a.x)*k,.085+Math.sin(k*Math.PI)*.34,a.z+(b.z-a.z)*k));
+    p.pos=to;SFX.step(s);if(to===0)await examenTrimestral(p);
+  }
+}
+
+/* Edificios de mejora realistas en cada casilla */
+function house(x,z,lv){
+  const g=new THREE.Group();g.position.set(x,.085,z);
+  if(lv===5){
+    // Pabellón Matrícula d'Honor con cúpula dorada
+    g.add(Box(.52,.22,.26,'#071b3d',0,.11,0,{m:.3}),Box(.54,.04,.28,'#ffd200',0,.23,0,{m:.6}),Box(.46,.08,.2,'#90caf9',0,.13,.04,{m:.5,r:.15}),Cone(.14,.14,'#ffd200',0,.32,0,6,{m:.75}));
+  }else{
+    const cols=['#43a047','#1e88e5','#fb8c00','#8e24aa'],c=cols[Math.min(3,lv-1)];
+    const h=.13+lv*.022;
+    g.add(Box(.15,h,.15,'#eceff1',0,h/2,0),Box(.155,.04,.155,c,0,h-.02,0),Box(.09,.04,.158,'#4fc3f7',0,h*.55,0,{m:.5,r:.2}));
+    const r=Cone(.115,.085,c,0,h+.04,0,4);r.rotation.y=Math.PI/4;g.add(r);
+  }
+  return g;
+}
+function renderBld(i,animate){const t=TILES[i],b=tiles[i].bld;b.clear();if(t.houses>=1&&t.houses<=4)for(let j=0;j<t.houses;j++){const h=house(-.27+j*.18,-.57,t.houses);b.add(h);if(animate&&j===t.houses-1)pop(h)}else if(t.houses===5){const h=house(0,-.57,5);b.add(h);if(animate)pop(h)}}
+function mark(i){const t=TILES[i],bar=tiles[i].bar;if(!bar)return;if(t.owner>=0){bar.material.color.set(t.mort?'#78909c':G.players[t.owner].color);bar.visible=true}else bar.visible=false}
+
+/* ============ REGLAS DEL JUEGO ============ */
+const grp=t=>TILES.filter(x=>x.type==='prop'&&x.group===t.group);
+const ownsAll=(id,t)=>grp(t).every(x=>x.owner===id);
+function rent(t){if(t.type==='prop'){const b=Math.round(t.price/25);let r=b*[1,5,15,45,80,125][t.houses];if(t.houses===0&&ownsAll(t.owner,t))r*=2;return r}if(t.type==='station')return 25*Math.pow(2,TILES.filter(x=>x.type==='station'&&x.owner===t.owner).length-1);return G.sum*(TILES.filter(x=>x.type==='util'&&x.owner===t.owner).length===2?10:4)}
+function raise(p,amt){
+  while(p.money<amt){
+    let bi=-1;TILES.forEach((t,i)=>{if(t.owner===p.id&&t.houses>0&&(bi<0||t.houses>TILES[bi].houses))bi=i});
+    if(bi>=0){const t=TILES[bi];t.houses--;p.money+=HOUSE[t.group]/2;renderBld(bi);log(`🏚️ ${p.name} vende mejora en ${t.name}`);continue}
+    const mi=TILES.findIndex(t=>t.owner===p.id&&!t.mort&&t.price);
+    if(mi>=0){TILES[mi].mort=true;p.money+=TILES[mi].price/2;mark(mi);log(`🏦 ${p.name} hipoteca ${TILES[mi].name}`);continue}
+    break;
+  }
+  return p.money>=amt;
+}
+async function pay(p,to,amt){
+  if(amt<=0)return true;if(p.money<amt)raise(p,amt);
+  if(p.money>=amt){
+    p.money-=amt;floatText(`-€${amt}`,'#ff5252',p.tok.position);fxBroadcast('float',{pid:p.id,txt:`-€${amt}`,col:'#ff5252'});
+    if(to>=0){G.players[to].money+=amt;coin(G.players[to],amt)}else{SFX.pay();fxBroadcast('sfx',{name:'pay'})}
+    ui();syncState();return true;
+  }
+  SFX.jail();fxBroadcast('sfx',{name:'jail'});log(`💥 ${p.name} suspende el curso por falta de presupuesto`);
+  if(to>=0){G.players[to].money+=p.money;G.players[to].jailFree+=p.jailFree}
+  p.money=0;p.alive=false;p.tok.visible=false;
+  TILES.forEach((t,i)=>{if(t.owner===p.id){t.owner=to;t.houses=0;if(to<0)t.mort=false;renderBld(i);mark(i)}});
+  ui();syncState();
+  const al=G.players.filter(x=>x.alive);
+  if(al.length===1){
+    G.phase='over';ui();syncState();SFX.win();fxBroadcast('sfx',{name:'win'});
+    burst(0,0,140,['#ffd200','#e6007e','#00d4c8','#43a047','#1e88e5'],5.5,.6);
+    fxBroadcast('win',{name:al[0].name,ciclo:al[0].ciclo,money:al[0].money});
+    await modal(`<h3>👑 ¡${al[0].name} se gradúa con Matrícula d'Honor!</h3><p>${al[0].ciclo}<br>Saldo final: <b>€${al[0].money}</b></p>`,['🔄 Nueva partida']);
+    location.reload();
+  }
+  return false;
+}
+async function goJail(p){
+  if(cambioLook(p)){G.doubles=0;syncState();return}
+  teleport(p,10);p.inJail=true;p.jailTurns=0;G.doubles=0;SFX.jail();fxBroadcast('sfx',{name:'jail'});vib([80,40,80]);
+  log(`🚨 ¡${p.name} va a Direcció / Jefatura d'Estudis!`);toast(`🚨 ¡${p.name} enviado a Direcció!`,2400);syncState();
+}
+async function auction(i){
+  const t=TILES[i];let bid=0,lead=-1;const ids=G.players.filter(p=>p.alive).map(p=>p.id);let k=ids.indexOf(G.cur);
+  while(ids.length>0){
+    if(lead>=0&&ids.length===1&&ids[0]===lead)break;
+    k=(k+1)%ids.length;const p=G.players[ids[k]];if(p.id===lead)continue;
+    let inc=0;
+    if(p.isBot){inc=(bid+10<=t.price*0.95&&p.money>=bid+10)?10:0;await sleep(300)}
+    else{
+      const o=[],a=[];if(p.money>=bid+10){o.push('+€10');a.push(10)}if(p.money>=bid+50){o.push('+€50');a.push(50)}o.push('Retirarse');a.push(0);
+      const r=await askPlayer(p,`<h3>🔨 Subasta: ${t.name}</h3><p>Base €${t.price} · Puja actual: <b>€${bid}</b>${lead>=0?' ('+G.players[lead].name+')':''}</p><p>Turno de <b>${p.name}</b> · €${p.money}</p>`,o);
+      inc=a[r];
+    }
+    if(inc>0){bid+=inc;lead=p.id;SFX.click()}else{ids.splice(k,1);k--}
+  }
+  if(lead>=0){const w=G.players[lead];w.money-=bid;t.owner=lead;mark(i);SFX.buy();fxBroadcast('sfx',{name:'buy'});burst(w.tok.position.x,w.tok.position.z);log(`🔨 ${w.name} gana subasta de ${t.name} por €${bid}`)}
+  else log('🔨 Subasta desierta');
+  syncState();
+}
+async function land(p){
+  const t=TILES[p.pos];
+  // Bonos pasivos de Roleplay por casillas reales del instituto
+  if(p.pos===12&&p.rama==='info'){await dar(p,25);log(`💻 Bono SysAdmin en Campus Virtual & IsardVDI (+€25)`)}
+  if(p.pos===20&&p.rama==='img'){await dar(p,15);log(`✂️ Sesión de look en el Patio (+€15)`)}
+
+  if(['prop','station','util'].includes(t.type)){
+    if(t.owner===-1){if(p.money>=t.price){G.phase='buy';ui();syncState();return}log(`💸 ${p.name} no alcanza para ${t.name}: subasta`);await auction(p.pos)}
+    else if(t.owner!==p.id&&!t.mort){const r=await alquilerFinal(p,t);if(r>0){log(`💳 ${p.name} paga €${r} a ${G.players[t.owner].name}`);await pay(p,t.owner,r)}}
+  }else if(t.type==='tax'){log(`🧾 ${p.name} paga €${t.amount} (${t.name})`);await pay(p,-1,t.amount)}
+  else if(t.type==='gojail')await goJail(p);
+  else if(t.type==='chest'||t.type==='chance')await drawCard(p,t.type);
+}
+
+/* ============ TURNOS ============ */
+function nextPlayer(){
+  if(G.phase==='over')return;G.doubles=0;do{G.cur=(G.cur+1)%G.players.length}while(!cur().alive);
+  contarTurno(cur());G.phase='roll';ui();syncState();
+  const msg=`Turno de ${cur().name}`;toast(msg,1500);fxBroadcast('toast',{msg});
+  if(cur().isBot)setTimeout(runBotTurn,750);
+}
+function finish(p){
+  if(G.phase==='over')return;if(!p.alive){nextPlayer();return}
+  G.phase=(G.doubles>0&&!p.inJail)?'roll':'end';ui();syncState();
+  if(p.isBot){if(G.phase==='roll')setTimeout(runBotTurn,750);else if(G.phase==='end')setTimeout(()=>botPostTurn(p),600)}
+}
+async function step(p,s){await moveTo(p,s);syncState();await land(p);if(G.phase!=='buy')finish(p)}
+
+async function doRoll(){
+  if(G.phase!=='roll')return;
+  G.phase='busy';ui();syncState();
+  const p=cur(), r=[1,2].map(()=>1+Math.floor(Math.random()*6));
+  fxBroadcast('dice',{r});
+  const [a,b]=await rollDice(r), dbl=a===b;
+  const sum=await controlTiempo(p,a+b+dadoExtra(p));
+  G.sum=sum;log(`🎲 ${p.name} saca ${a}+${b}=${sum}${dbl?' (¡Dobles!)':''}`);syncState();
+  if(p.inJail){
+    if(dbl){p.inJail=false;G.doubles=0;SFX.coin();log(`🔓 ¡Dobles! ${p.name} sale de Direcció`);return step(p,sum)}
+    p.jailTurns++;
+    if(p.jailTurns>=3){log(`🔓 3er intento: ${p.name} paga €50 y sale`);await pay(p,-1,50);if(!p.alive)return finish(p);p.inJail=false;return step(p,sum)}
+    G.phase='end';ui();syncState();if(p.isBot)setTimeout(()=>botPostTurn(p),550);return;
+  }
+  if(dbl){G.doubles++;if(G.doubles>=3){log(`🚨 3 dobles seguidos: ¡${p.name} a Direcció!`);await goJail(p);return finish(p)}}else G.doubles=0;
+  step(p,sum);
+}
+
+async function runBotTurn(){
+  const p=cur();if(!p.isBot||G.phase!=='roll')return;
+  if(p.inJail&&(p.jailFree>0||p.money>350)){doJailExit(p);await sleep(450)}
+  if((p.rama==='info'||p.rama==='media')&&(p.charge||0)>=4)await usarHabilidadActiva(p);
+  await doRoll();
+  if(G.phase==='buy'){await sleep(600);const t=TILES[p.pos];if(p.money>=t.price+120)doBuy(p);else doEndOrAuction()}
+}
+async function botPostTurn(p){
+  if(!p.isBot||G.phase!=='end')return;
+  for(let i=0;i<TILES.length;i++){const t=TILES[i];if(t.type==='prop'&&t.owner===p.id&&!t.mort){const g=grp(t);if(g.every(x=>x.owner===p.id&&!x.mort)){const mn=Math.min(...g.map(x=>x.houses));const cost=Math.max(20,HOUSE[t.group]-(p.rama==='auto'?20:0));if(t.houses<5&&t.houses===mn&&p.money>=cost+220){p.money-=cost;t.houses++;renderBld(i,true);SFX.build();log(`🏗️ ${p.name} mejora ${t.name}`);ui();syncState();await sleep(450);break}}}}
+  if(G.phase==='end')nextPlayer();
+}
+
+function doBuy(p=cur()){
+  if(G.phase!=='buy')return;
+  const t=TILES[p.pos];p.money-=t.price;t.owner=p.id;mark(p.pos);
+  SFX.buy();fxBroadcast('sfx',{name:'buy'});
+  burst(p.tok.position.x,p.tok.position.z,16,['#ffd200','#e6007e']);
+  floatText(`-€${t.price}`,'#ffd200',p.tok.position);fxBroadcast('float',{pid:p.id,txt:`-€${t.price}`,col:'#ffd200'});
+  log(`🏫 ${p.name} matricula ${t.name} por €${t.price}`);finish(p);
+}
+async function doEndOrAuction(){
+  if(G.phase==='buy'){G.phase='busy';ui();syncState();await auction(cur().pos);finish(cur())}
+  else if(G.phase==='end'){SFX.click();nextPlayer()}
+}
+function doJailExit(p=cur()){
+  if(G.phase!=='roll'||!p.inJail)return;
+  if(p.jailFree>0){p.jailFree--;SFX.coin();log(`🩺 ${p.name} presenta Justificante SAGA y sale`)}
+  else if(p.money>=50){p.money-=50;SFX.pay();log(`💸 ${p.name} paga €50 y sale de Direcció`)}
+  else return;
+  p.inJail=false;ui();syncState();
+}
+
+function dispatchAction(act, data=null){
+  if(NET.active&&!NET.isHost){pubHost({type:'ACT',playerId:NET.myId,act,data});return}
+  const p=cur();
+  if(act==='roll')doRoll();
+  else if(act==='buy')doBuy(p);
+  else if(act==='end')doEndOrAuction();
+  else if(act==='jail')doJailExit(p);
+  else if(act==='skill')usarHabilidadActiva(p);
+  else if(act==='props')manage(p);
+  else if(act==='bag')abrirMochila(p);
+  else if(act==='tradeOffer')executeTradeOffer(p,data);
+}
+$('btn-roll').onclick=()=>{if(G.phase==='roll')dispatchAction('roll')};
+$('btn-buy').onclick=()=>{if(G.phase==='buy')dispatchAction('buy')};
+$('btn-end').onclick=()=>{if(G.phase==='buy'||G.phase==='end')dispatchAction('end')};
+$('btn-jail').onclick=()=>{if(G.phase==='roll')dispatchAction('jail')};
+$('btn-skill').onclick=()=>dispatchAction('skill');
+$('btn-props').onclick=()=>{if(G.phase==='roll'||G.phase==='end'){SFX.click();dispatchAction('props')}};
+$('btn-bag').onclick=()=>{if(G.phase==='roll'){SFX.click();dispatchAction('bag')}};
+$('btn-trade').onclick=()=>{if(G.phase==='roll'||G.phase==='end'){SFX.click();tradeMenu()}};
+
+/* ============ NEGOCIAR ============ */
+async function tradeMenu(){
+  const p=cur(), others=G.players.filter(x=>x.alive&&x!==p);if(!others.length)return;
+  const r=await modal('<h3>🤝 Negociar con un compañero</h3><p>Elige con quién intercambiar:</p>',[...others.map(x=>`${x.name} (€${x.money})`),'Cancelar']);
+  if(r>=others.length)return;
+  const o=others[r];
+  const myP=TILES.map((t,i)=>i).filter(i=>TILES[i].owner===p.id&&!TILES[i].houses);
+  const hisP=TILES.map((t,i)=>i).filter(i=>TILES[i].owner===o.id&&!TILES[i].houses);
+  const m=$('modal');
+  m.innerHTML=`<div class="box"><h3>🤝 Trato: ${p.name} ⇄ ${o.name}</h3>
+    <p style="text-align:left;font-size:12px"><b>Ofreces:</b></p>
+    <select id="tr-my-p" class="inp"><option value="-1">— Ningún aula —</option>${myP.map(i=>`<option value="${i}">${TILES[i].name} (€${TILES[i].price})</option>`).join('')}</select>
+    <input id="tr-my-c" type="number" min="0" max="${p.money}" value="0" placeholder="Dinero €" class="inp">
+    <p style="text-align:left;font-size:12px"><b>Pides a ${o.name}:</b></p>
+    <select id="tr-his-p" class="inp"><option value="-1">— Ningún aula —</option>${hisP.map(i=>`<option value="${i}">${TILES[i].name} (€${TILES[i].price})</option>`).join('')}</select>
+    <input id="tr-his-c" type="number" min="0" max="${o.money}" value="0" placeholder="Dinero €" class="inp">
+    <div class="mb"><button class="b" id="tr-send">Enviar oferta</button><button class="b sec" id="tr-cancel">Cancelar</button></div></div>`;
+  m.style.display='flex';
+  const res=await new Promise(resolve=>{
+    $('tr-cancel').onclick=()=>{m.style.display='none';resolve(null)};
+    $('tr-send').onclick=()=>{const mp=+$('tr-my-p').value,mc=Math.max(0,Math.min(p.money,+$('tr-my-c').value||0)),hp=+$('tr-his-p').value,hc=Math.max(0,Math.min(o.money,+$('tr-his-c').value||0));m.style.display='none';resolve({toId:o.id,mp,mc,hp,hc})};
+  });
+  if(!res||(res.mp<0&&res.mc===0&&res.hp<0&&res.hc===0))return;
+  if(NET.active&&!NET.isHost)pubHost({type:'ACT',playerId:NET.myId,act:'tradeOffer',data:res});
+  else executeTradeOffer(p,res);
+}
+async function executeTradeOffer(p,res){
+  const o=G.players[res.toId];if(!o||!o.alive)return;
+  const offerVal=(res.mp>=0?TILES[res.mp].price:0)+res.mc, askVal=(res.hp>=0?TILES[res.hp].price:0)+res.hc;
+  let accepted=false;
+  if(o.isBot){accepted=offerVal>=askVal*0.95;await sleep(400)}
+  else{
+    const txt=`${p.name} ofrece: ${res.mp>=0?TILES[res.mp].name:'nada'}${res.mc?' + €'+res.mc:''}<br>A cambio de: ${res.hp>=0?TILES[res.hp].name:'nada'}${res.hc?' + €'+res.hc:''}`;
+    accepted=(await askPlayer(o,`<h3>🤝 Oferta para ${o.name}</h3><p>${txt}</p>`,['✅ Aceptar trato','❌ Rechazar']))===0;
+  }
+  if(!accepted){SFX.pay();toast(`${o.name} rechazó el trato`);return}
+  if(res.mp>=0){TILES[res.mp].owner=o.id;mark(res.mp)}
+  if(res.hp>=0){TILES[res.hp].owner=p.id;mark(res.hp)}
+  p.money=p.money-res.mc+res.hc;o.money=o.money-res.hc+res.mc;
+  SFX.buy();fxBroadcast('sfx',{name:'buy'});log(`🤝 Trato cerrado entre ${p.name} y ${o.name}`);ui();syncState();
+}
+
+/* ============ GESTIÓN AULAS ============ */
+async function manage(p=cur()){
+  while(true){
+    const mine=TILES.map((t,i)=>i).filter(i=>TILES[i].owner===p.id);
+    if(!mine.length){await askPlayer(p,'<h3>🏫 Tus aulas</h3><p>Todavía no gestionas ningún ciclo, taller ni parada.</p>');return}
+    const r=await askPlayer(p,'<h3>🏫 Tus aulas ('+mine.length+')</h3>',[...mine.map(i=>(TILES[i].mort?'⛔ ':'')+TILES[i].name+(TILES[i].houses?(TILES[i].houses===5?' ★ Matrícula':` (Nv.${TILES[i].houses})`):'')),'Cerrar']);
+    if(r>=mine.length)return;await propMenu(p,mine[r]);ui();syncState();
+  }
+}
+async function propMenu(p,i){
+  const t=TILES[i],lb=[],ac=[];
+  const cost=t.type==='prop'?Math.max(20,HOUSE[t.group]-(p.rama==='auto'?20:0)):0;
+  if(t.type==='prop'&&!t.mort){
+    const g=grp(t),full=g.every(x=>x.owner===p.id&&!x.mort),mx=Math.max(...g.map(x=>x.houses)),mn=Math.min(...g.map(x=>x.houses));
+    if(full&&t.houses<5&&t.houses===mn&&p.money>=cost){lb.push(`⬆️ Mejorar a ${LV[t.houses]} (€${cost})`);ac.push('b')}
+    if(t.houses>0&&t.houses===mx){lb.push(`⬇️ Vender mejora (+€${HOUSE[t.group]/2})`);ac.push('s')}
+  }
+  if(!t.mort&&t.houses===0&&!(t.type==='prop'&&grp(t).some(x=>x.houses>0))){lb.push(`🏦 Hipotecar (+€${t.price/2})`);ac.push('m')}
+  const un=Math.ceil(t.price*.55);if(t.mort&&p.money>=un){lb.push(`🔓 Levantar hipoteca (-€${un})`);ac.push('u')}
+  lb.push('Atrás');
+  const r=await askPlayer(p,`<h3>${t.name}</h3><p>Alquiler actual: <b>€${t.mort?0:rent(t)}</b></p>`,lb);const a=ac[r];
+  if(a==='b'){p.money-=cost;t.houses++;renderBld(i,true);SFX.build();fxBroadcast('sfx',{name:'build'});burst(tiles[i].e.position.x,tiles[i].e.position.z,12,['#ffd200','#fff'],2.2);log(`🏗️ ${p.name} monta ${LV[t.houses-1]} en ${t.name}`)}
+  else if(a==='s'){t.houses--;p.money+=HOUSE[t.group]/2;renderBld(i);SFX.coin()}
+  else if(a==='m'){t.mort=true;p.money+=t.price/2;mark(i);SFX.coin()}
+  else if(a==='u'){t.mort=false;p.money-=un;mark(i);SFX.pay()}
+}
+function tileInfo(i){
+  const t=TILES[i];SFX.click();let h='';
+  if(t.type==='prop'){const b=Math.round(t.price/25);h+=`<div class="deed-head" style="background:${GROUPS[t.group]}">${t.name}</div><p>Precio: <b>€${t.price}</b></p><table class="deed-table"><tr><td>Alquiler base (x2 grupo completo)</td><td>€${b}</td></tr><tr><td>${LV[0]}</td><td>€${b*5}</td></tr><tr><td>${LV[1]}</td><td>€${b*15}</td></tr><tr><td>${LV[2]}</td><td>€${b*45}</td></tr><tr><td>${LV[3]}</td><td>€${b*80}</td></tr><tr><td>★ ${LV[4]}</td><td>€${b*125}</td></tr><tr><td>Cada mejora</td><td>€${HOUSE[t.group]}</td></tr></table>`}
+  else{h+=`<h3>${t.name}</h3>`;if(t.price)h+=`<p>Precio: <b>€${t.price}</b></p>`;if(t.type==='station')h+='<p>Alquiler: <b>€25 / €50 / €100 / €200</b><br><small>🔧 Automoción: gratis al caer, x2 si es dueño.</small></p>';if(t.type==='util')h+='<p>Cobras <b>4×</b> dados (<b>10×</b> con ambos servicios del Mercè).</p>';if(t.type==='tax')h+=`<p>Pagas <b>€${t.amount}</b>.</p>`;if(t.type==='go')h+='<p>Entrada de Carrer dels Motors 122-130. Al pasar haces la <b>Evaluación Trimestral</b> (+€200 si apruebas).</p>';if(t.type==='jail')h+='<p>Jefatura d\'Estudis del Institut Mare de Déu de la Mercè.</p>';if(t.type==='park')h+='<p>Zona segura del Patio (✂️ Imagen Personal cobra €15 aquí).</p>';if(t.type==='gojail')h+='<p>Directo a Direcció sin pasar por Inicio.</p>'}
+  if(t.owner>=0)h+=`<p style="margin-top:8px;padding:6px;background:#f0f4fa;border-radius:8px">Propietario: <b style="color:${G.players[t.owner].color}">${G.players[t.owner].name}</b>${t.mort?' (⛔ Hipotecado)':''}</p>`;
+  modal(h);
+}
+
+/* ============ INTERFAZ Y RANGO ACADÉMICO ============ */
+function getRank(p){
+  const net=p.money+TILES.reduce((s,t)=>t.owner===p.id?s+(t.price||0)+t.houses*100:s,0);
+  if(net>=2600)return '🎓 Matrícula d\'Honor';
+  if(net>=2000)return '🏆 Delegado';
+  if(net>=1650)return '📘 Becario Dual';
+  return '🎒 Novato';
+}
+function modal(html,opts=['Entendido']){
+  return new Promise(res=>{
+    const m=$('modal');m.innerHTML=`<div class="box">${html}<div class="mb"></div></div>`;m.style.display='flex';
+    const mb=m.querySelector('.mb');
+    opts.forEach((o,i)=>{const b=document.createElement('button');b.className='b'+(i>0&&opts.length>1?' sec':'');b.textContent=o;b.onclick=()=>{SFX.click();m.style.display='none';res(i)};mb.appendChild(b)});
+  });
+}
+function ui(){
+  if(!G.players.length)return;const p=cur(),t=TILES[p.pos],ph=G.phase;
+  $('hud').innerHTML=G.players.map((q,i)=>{
+    const ico=RAMAS[q.rama].ico, chg=(q.rama==='info'||q.rama==='media')?` · ⚡${Math.min(4,q.charge||0)}/4`:'', meTag=(NET.active&&q.id===NET.myId)?' (TÚ)':'';
+    const propsCount=TILES.filter(x=>x.owner===q.id).length;
+    return `<div class="chip ${i===G.cur?'active':''}" style="border-color:${q.color};opacity:${q.alive?1:.35}"><div class="cname">${ico} ${q.name}${q.isBot?' 🤖':''}${meTag}</div><div class="cmoney">€${q.money}</div><div class="cmeta">${q.nivel} · 🏫${propsCount}${chg}${q.jailFree?' 🩺'+q.jailFree:''}</div></div>`;
+  }).join('');
+  const I=inv(p), bagTxt=[I.chuleta?`📄${I.chuleta}`:'',I.cafe?`☕${I.cafe}`:'',I.soborno?`💼${I.soborno}`:'',p.jailFree?`🩺${p.jailFree}`:''].filter(Boolean).join(' ');
+  const netPill=NET.active?`<span id="net-tag" style="display:inline-block">🌐 Sala ${NET.room}</span>`:'';
+  $('info').innerHTML=`<div class="turn-title">${RAMAS[p.rama].ico} ${p.name} · ${getRank(p)} · €${p.money}${netPill}</div><div class="tile-pill">${t.name}${p.inJail?' · 🔒 En Direcció':''}</div><div class="rama-line"><span class="badge">⭐ ${RAMAS[p.rama].rol}</span><span>${p.ciclo}</span>${bagTxt?`<span>· ${bagTxt}</span>`:''}</div>`;
+
+  const myTurn=!p.isBot&&(!NET.active||p.id===NET.myId);
+  $('btn-roll').disabled=!(ph==='roll'&&myTurn);$('btn-roll').classList.toggle('pulse',ph==='roll'&&myTurn);
+  $('btn-roll').textContent=p.inJail?'🎲 Probar dobles':'🎲 Tirar';
+  $('btn-buy').disabled=!(ph==='buy'&&myTurn);$('btn-buy').textContent=ph==='buy'?`Comprar €${t.price}`:'Comprar';
+  $('btn-end').disabled=!((ph==='buy'||ph==='end')&&myTurn);$('btn-end').textContent=ph==='buy'?'Subastar':'Terminar';
+  $('btn-props').disabled=!((ph==='roll'||ph==='end')&&myTurn);
+  $('btn-bag').disabled=!(ph==='roll'&&myTurn);
+  $('btn-trade').disabled=!((ph==='roll'||ph==='end')&&myTurn);
+  $('btn-jail').style.display=(p.inJail&&ph==='roll'&&myTurn)?'inline-block':'none';
+  const canSkill=(p.rama==='info'||p.rama==='media')&&(p.charge||0)>=4&&(ph==='roll'||ph==='end')&&myTurn;
+  $('btn-skill').style.display=canSkill?'inline-block':'none';
+  $('btn-skill').textContent=p.rama==='info'?'💻 Phishing (−€25)':'🎬 Estreno Plató (+€40)';
+}
+
+/* ============ TUTORIAL INTERACTIVO PASO A PASO ============ */
+const TUT_PAGES=[
+  {ico:'🏫',t:'1. ¿De qué va LA MERCÈ MONOPOLY?',b:'Eres un alumno del <b>Institut Mare de Déu de la Mercè</b> (c/ dels Motors 122-130, Barcelona).<br><br>Empiezas con <b>€1.500</b> de beca. Tu objetivo es ir comprando <b>ciclos, talleres y paradas de Bus/Metro reales</b> alrededor del instituto, mejorarlos hasta <b>Matrícula d\'Honor</b> y dejar sin presupuesto a tus rivales.'},
+  {ico:'🎭',t:'2. Roleplay: Tu Ciclo = Tu Superpoder',b:'Al empezar eliges un ciclo real (SMX, DAW, Automoció, Carrosseria, Peluquería, Rellotgeria FM21, Audiovisuals…). Según tu rama tienes un <b>rol único</b>:<br>• 💻 <b>Informàtica:</b> Ignora avisos o roba €25 cada 4 turnos.<br>• 🎬 <b>Audiovisuals:</b> Estreno (+€40 y x2 alquiler) cada 4 turnos.<br>• 🔧 <b>Automoció:</b> Bus/Metro gratis y cobras el doble si eres dueño.<br>• ✂️ <b>Imatge Personal:</b> Esquivas la 1ª ida a Direcció.<br>• ⏱️ <b>Precisió/Drons:</b> Ajustas ±1 tus dados 1 vez por vuelta.'},
+  {ico:'🎲',t:'3. ¿Cómo funciona cada turno?',b:'1. Pulsa <b>🎲 Tirar</b> para moverte por el tablero.<br>2. Si caes en un aula libre, pulsa <b>Comprar</b> (si no la quieres, se <b>Subasta</b> entre todos).<br>3. Si es de un rival, pagas la matrícula correspondiente.<br>4. Cada vez que pasas por <b>Inicio (c/ Motors 122)</b> haces una pregunta rápida de <b>Evaluación Trimestral</b> para ganar <b>€200</b>.'},
+  {ico:'🎒',t:'4. Botones clave (Mochila, Aulas, Trato)',b:'• <b>🏫 Aulas:</b> Cuando tengas todas las casillas del mismo color, entra aquí para construir mejoras (Apuntes → Práctica → Proyecto → Beca Dual → Matrícula d\'Honor) y multiplicar lo que cobras.<br>• <b>🎒 Mochila:</b> Compra <b>Chuletas</b> (evitan pagar un alquiler), <b>Cafè de la Cantina</b> (+1 dado extra) o <b>Justificantes</b>.<br>• <b>🤝 Trato:</b> Intercambia aulas y dinero con compañeros o bots.'},
+  {ico:'📷',t:'5. Modos 3D, Online y Realidad Aumentada',b:'• <b>Vista 3D:</b> Arrastra con 1 dedo para girar, pellizca con 2 dedos para zoom, y <b>toca cualquier casilla</b> para ver sus precios.<br>• <b>Online:</b> Crea una sala y comparte el código de 4 dígitos (funciona incluso en el Wi-Fi del instituto).<br>• <b>AR Marcador / AR Cam:</b> Apunta al logo de La Mercè (<code>targets.mind</code>) o usa tu cámara y pulsa <b>📌 Fijar</b> para dejar el tablero quieto en la mesa.'}
+];
+
+function showTutorial(page=0){
+  return new Promise(resolve=>{
+    const m=$('modal');
+    const render=idx=>{
+      const tp=TUT_PAGES[idx];
+      m.innerHTML=`<div class="box"><h3>${tp.t}</h3>
+        <div class="tut-card"><span class="tut-ico">${tp.ico}</span>${tp.b}</div>
+        <div class="tut-dots">${TUT_PAGES.map((_,k)=>`<div class="tut-dot ${k===idx?'on':''}"></div>`).join('')}</div>
+        <div class="tut-nav">
+          ${idx>0?'<button class="b sec" id="tut-p">⬅️ Anterior</button>':''}
+          ${idx<TUT_PAGES.length-1?'<button class="b" id="tut-n">Siguiente ➡️</button>':'<button class="b gold" id="tut-ok">¡Entendido, a jugar!</button>'}
+        </div>
+        <button class="b sec" id="tut-x" style="width:100%;margin-top:8px;padding:7px;font-size:12px">Cerrar tutorial</button>
+      </div>`;
+      m.style.display='flex';
+      if($('tut-p'))$('tut-p').onclick=()=>{SFX.click();render(idx-1)};
+      if($('tut-n'))$('tut-n').onclick=()=>{SFX.click();render(idx+1)};
+      if($('tut-ok'))$('tut-ok').onclick=()=>{SFX.buy();m.style.display='none';resolve()};
+      $('tut-x').onclick=()=>{SFX.click();m.style.display='none';resolve()};
+    };
+    render(page);
+  });
+}
+$('hlp').onclick=()=>{SFX.click();showTutorial(0)};
+
+/* ============ MODOS: 3D / AR CAM / AR MARCADOR (MINDAR) / AR SUELO (WEBXR) ============ */
+let mode='3d', stream=null, gyro=null, alpha0=null, firstGyro=true, hitSource=null, placed=false, camLocked=false;
+let mindarThree=null;
+const orb={t:0,p:.82,d:15}, orbCur={t:0,p:.82,d:15};
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.11,.155,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#00e676',side:THREE.DoubleSide}));
+reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+
+function apply3D(dt){
+  const k=Math.min(1,dt*12);orbCur.t+=(orb.t-orbCur.t)*k;orbCur.p+=(orb.p-orbCur.p)*k;orbCur.d+=(orb.d-orbCur.d)*k;
+  camera.position.set(orbCur.d*Math.sin(orbCur.p)*Math.sin(orbCur.t),orbCur.d*Math.cos(orbCur.p),orbCur.d*Math.sin(orbCur.p)*Math.cos(orbCur.t));
+  camera.lookAt(0,0,0);
+}
+const zee=new THREE.Vector3(0,0,1),q1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),q0=new THREE.Quaternion(),eu=new THREE.Euler(),qT=new THREE.Quaternion();
+function onOri(e){if(e.alpha==null)return;if(alpha0===null)alpha0=e.alpha;gyro={a:e.alpha,b:e.beta,g:e.gamma}}
+function applyGyro(){
+  if(!gyro||camLocked)return;
+  const D=Math.PI/180,o=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D;
+  eu.set(gyro.b*D,(gyro.a-alpha0)*D,-gyro.g*D,'YXZ');qT.setFromEuler(eu);qT.multiply(q1);qT.multiply(q0.setFromAxisAngle(zee,-o));
+  if(firstGyro){camera.quaternion.copy(qT);firstGyro=false}else camera.quaternion.slerp(qT,.38);
+}
+const yaw=()=>new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ').y;
+function placeInFront(){const psi=yaw(),d=1.35;root.position.set(camera.position.x-Math.sin(psi)*d,camera.position.y-.65,camera.position.z-Math.cos(psi)*d);root.rotation.set(0,psi,0)}
+
+function tools(){
+  $('m3d').classList.toggle('on',mode==='3d');
+  $('mcam').classList.toggle('on',mode==='cam');
+  $('mmrk').classList.toggle('on',mode==='marker');
+  $('mxr').classList.toggle('on',mode==='xr');
+  $('lck').style.display=(mode==='cam'||mode==='marker')?'flex':'none';
+  $('lck').classList.toggle('on',camLocked);
+  $('lck').innerHTML=camLocked?'🔒<small>Fijado</small>':'📌<small>Fijar</small>';
+  $('ctr').style.display=(mode==='cam'||mode==='xr')?'flex':'none';
+  ['zin','zout'].forEach(id=>$(id).style.display=mode==='3d'?'none':'flex');
+  if(mode==='xr'&&!placed){$('ar-hint').textContent='Apunta al suelo o mesa hasta ver el aro verde y toca la pantalla';$('ar-hint').style.display='block'}
+  else if(mode==='marker'){$('ar-hint').textContent='Apunta con la cámara al marcador de La Mercè';$('ar-hint').style.display='block'}
+  else $('ar-hint').style.display='none';
+}
+
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  removeEventListener('deviceorientation',onOri);
+  removeEventListener('deviceorientationabsolute',onOri);
+  gyro=null;$('cam').srcObject=null;$('cam').style.display='none';camLocked=false;
+}
+async function stopMindAR(){
+  if(mindarThree){
+    try{mindarThree.renderer.setAnimationLoop(null);await mindarThree.stop()}catch(e){}
+    // Asegurar liberar pistas de cámara creadas por MindAR
+    $('mindar-box').querySelectorAll('video').forEach(v=>{if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}});
+    mindarThree=null;
+  }
+  $('mindar-box').style.display='none';$('mindar-box').innerHTML='';$('gl').style.display='block';
+  scene.add(root);shadowFloor.visible=true;activeCamera=camera;
+}
+
+async function openRearCameraStream(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    await modal('<h3>📷 Permiso / HTTPS requerido</h3><p style="text-align:left;font-size:13px">Tu navegador bloquea la cámara porque la web no está en <b>HTTPS</b> (o en <code>localhost</code>).<br><br>Sube esta carpeta a <b>GitHub Pages / Netlify</b> o ábrela con <code>localhost</code>.</p>');
+    return null;
+  }
+  const attempts=[
+    {video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false},
+    {video:{facingMode:'environment'},audio:false},
+    {video:true,audio:false}
+  ];
+  let lastErr=null;
+  for(const c of attempts){
+    try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){lastErr=e}
+  }
+  const msg=lastErr?.name==='NotAllowedError'
+    ?'Permiso de cámara denegado. Actívalo en el candado de la barra de direcciones.'
+    :lastErr?.name==='NotReadableError'
+    ?'La cámara está ocupada por otra app o pestaña. Cierra otras apps e inténtalo de nuevo.'
+    :'No se pudo iniciar la cámara ('+(lastErr?.name||'Error desconocido')+').';
+  toast(msg,5000);
+  return null;
+}
+
+async function setMode3D(){
+  stopCam();await stopMindAR();mode='3d';scene.background=null;
+  root.visible=true;root.position.set(0,0,0);root.rotation.set(0,0,0);root.scale.setScalar(1);
+  camera.fov=48;camera.updateProjectionMatrix();reticle.visible=false;hitSource=null;tools();
+}
+
+async function startCam(){
+  SFX.click();
+  stopCam();await stopMindAR();
+  await sleep(250); // Tiempo para que Android libere el hardware de cámara
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){await DeviceOrientationEvent.requestPermission()}}catch(e){}
+  stream=await openRearCameraStream();
+  if(!stream)return setMode3D();
+
+  const v=$('cam');v.srcObject=stream;v.style.display='block';
+  try{await v.play()}catch(e){}
+  alpha0=null;firstGyro=true;camLocked=false;
+  addEventListener('deviceorientationabsolute',onOri);
+  addEventListener('deviceorientation',onOri);
+  mode='cam';scene.background=null;root.visible=true;camera.position.set(0,0,0);camera.quaternion.identity();camera.fov=58;camera.updateProjectionMatrix();
+  root.scale.setScalar(.09);placeInFront();tools();
+  toast('Mueve con 1/2 dedos y pulsa 📌 Fijar para bloquearlo',4000);
+}
+
+async function validateMindFile(url){
+  try{
+    const res=await fetch(url);
+    if(!res.ok)return false;
+    const ct=(res.headers.get('content-type')||'').toLowerCase();
+    if(ct.includes('text/html'))return false;
+    const buf=await res.arrayBuffer();
+    return buf.byteLength>100;
+  }catch(e){return false}
+}
+
+async function startMarkerAR(){
+  SFX.click();
+  stopCam();await stopMindAR();
+  await sleep(250);
+
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    await modal('<h3>📍 AR Marcador requiere HTTPS</h3><p>Para abrir la cámara en AR Marcador debes acceder desde una URL <b>https://</b> (o <code>localhost</code>).</p>');
+    return;
+  }
+
+  let src=null;
+  for(const candidate of ['./targets.mind','./target.mind']){
+    if(await validateMindFile(candidate)){src=candidate;break}
+  }
+  if(!src){
+    const r=await modal(`<h3>📍 AR Marcador Compartido</h3>
+      <p style="text-align:left;font-size:12.5px">No se pudo cargar automáticamente <code>targets.mind</code> desde el servidor.<br><br>
+      Puedes seleccionarlo ahora desde tu móvil o PC:</p>`,
+      ['📂 Seleccionar archivo .mind','Cancelar']);
+    if(r!==0)return;
+    src=await new Promise(resolve=>{
+      const inp=document.createElement('input');inp.type='file';inp.accept='.mind';
+      inp.onchange=()=>resolve(inp.files[0]?URL.createObjectURL(inp.files[0]):null);
+      inp.click();
+    });
+    if(!src)return;
+  }
+
+  try{
+    toast('Abriendo cámara MindAR…',3000);
+    const {MindARThree}=await import('mindar-image-three');
+    $('gl').style.display='none';$('mindar-box').style.display='block';
+    mindarThree=new MindARThree({container:$('mindar-box'),imageTargetSrc:src,filterMinCF:0.0001,filterBeta:0.001,missTolerance:12});
+    const {renderer:mr,scene:ms,camera:mc}=mindarThree;
+    mr.outputColorSpace=THREE.SRGBColorSpace;
+    ms.add(new THREE.HemisphereLight(0xe6f4ff,0x2c4263,1.35));
+    const msun=new THREE.DirectionalLight(0xffffff,1.9);msun.position.set(2,5,4);ms.add(msun);
+
+    const anchor=mindarThree.addAnchor(0);
+    shadowFloor.visible=false;
+    anchor.group.add(root);
+    root.visible=true;root.position.set(0,0,0);
+    root.rotation.set(Math.PI/2,0,0);
+    root.scale.setScalar(.13);
+    camLocked=false;
+    anchor.onTargetFound=()=>{if(mode==='marker'){$('ar-hint').style.display='none';toast('✅ Marcador detectado. Pulsa 📌 Fijar si quieres bloquearlo',2200)}};
+    anchor.onTargetLost=()=>{if(mode==='marker'&&!camLocked)$('ar-hint').style.display='block'};
+
+    activeCamera=mc;mode='marker';tools();
+    await mindarThree.start();
+    let mLast=performance.now();
+    mr.setAnimationLoop(()=>{
+      const now=performance.now(),dt=Math.min(.05,(now-mLast)/1000);mLast=now;
+      stepFrame(now,dt);mr.render(ms,mc);
+    });
+  }catch(e){
+    toast('Error de cámara en AR Marcador: '+(e.message||e),5000);
+    await setMode3D();
+  }
+}
+
+async function startXR(){
+  SFX.click();stopCam();await stopMindAR();await sleep(250);
+  try{
+    const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('ui')}});
+    renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(s);
+    mode='xr';scene.background=null;placed=false;root.visible=false;root.scale.setScalar(.055);root.rotation.set(0,0,0);tools();
+    const vs=await s.requestReferenceSpace('viewer');hitSource=await s.requestHitTestSource({space:vs});
+    s.addEventListener('end',setMode3D);
+    s.addEventListener('select',()=>{
+      if(placed||!reticle.visible)return;
+      root.position.setFromMatrixPosition(reticle.matrix);
+      const cp=new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
+      root.rotation.y=Math.atan2(cp.x-root.position.x,cp.z-root.position.z);
+      root.visible=true;placed=true;reticle.visible=false;tools();SFX.buy();vib(30);
+      toast('¡Tablero fijado en la superficie!',3000);
+    });
+  }catch(e){toast('AR de suelo no disponible: '+(e.message||e.name),4500);setMode3D()}
+}
+
+$('ui').addEventListener('beforexrselect',e=>e.preventDefault());
+$('m3d').onclick=()=>{SFX.click();const s=renderer.xr.getSession&&renderer.xr.getSession();if(s)s.end();else setMode3D()};
+$('mcam').onclick=()=>{const s=renderer.xr.getSession&&renderer.xr.getSession();if(s)s.end();startCam()};
+$('mmrk').onclick=()=>{const s=renderer.xr.getSession&&renderer.xr.getSession();if(s)s.end();startMarkerAR()};
+$('mxr').onclick=startXR;
+$('lck').onclick=()=>{
+  SFX.click();camLocked=!camLocked;
+  if(mode==='marker'&&mindarThree){
+    const anchor=mindarThree.anchors[0];
+    if(camLocked){
+      // Fija la matriz mundial actual sobre la escena de MindAR para que no desaparezca aunque tapes el logo
+      root.updateMatrixWorld();
+      const wp=new THREE.Vector3(),wq=new THREE.Quaternion(),ws=new THREE.Vector3();
+      root.matrixWorld.decompose(wp,wq,ws);
+      mindarThree.scene.add(root);
+      root.position.copy(wp);root.quaternion.copy(wq);root.scale.copy(ws);
+      $('ar-hint').style.display='none';
+    }else if(anchor){
+      anchor.group.add(root);
+      root.position.set(0,0,0);root.rotation.set(Math.PI/2,0,0);root.scale.setScalar(.13);
+    }
+  }
+  tools();toast(camLocked?'🔒 Posición fijada en pantalla':'📌 Desbloqueado');
+};
+$('ctr').onclick=()=>{SFX.click();if(mode==='cam'){camLocked=false;placeInFront();tools()}else if(mode==='xr'){placed=false;root.visible=false;tools()}};
+$('zin').onclick=()=>{SFX.click();root.scale.setScalar(clamp(root.scale.x*1.15,.01,.6))};
+$('zout').onclick=()=>{SFX.click();root.scale.setScalar(clamp(root.scale.x/1.15,.01,.6))};
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-ar').then(ok=>{if(ok)$('mxr').style.display='flex'}).catch(()=>{});
+
+/* ============ GESTOS ============ */
+const ptr=new Map();let down=null,pinch0=null;
+const pinchInfo=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x)}};
+function drag1(dx,dy){
+  if(mode==='3d'){orb.t-=dx*.008;orb.p=clamp(orb.p+dy*.006,.18,1.46)}
+  else if(mode==='cam'&&!camLocked){
+    if(!gyro){root.rotation.y+=dx*.008;root.rotation.x=clamp(root.rotation.x+dy*.005,-.5,.6);return}
+    const psi=yaw(),k=.004;root.position.x+=Math.cos(psi)*dx*k+Math.sin(psi)*dy*k;root.position.z+=-Math.sin(psi)*dx*k+Math.cos(psi)*dy*k;
+  }
+}
+function drag2(ratio,dAng){
+  if(mode==='3d')orb.d=clamp(orb.d/ratio,6,28);
+  else if(mode==='cam'&&!camLocked){root.scale.setScalar(clamp(root.scale.x*ratio,.01,.6));root.rotation.y-=dAng}
+  else if(mode==='marker'){root.scale.setScalar(clamp(root.scale.x*ratio,.02,.5))}
+}
+function tap(x,y){
+  if($('modal').style.display==='flex'||!G.players.length)return;
+  const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),activeCamera);
+  const h=r.intersectObjects(picks,false)[0];if(h)tileInfo(h.object.userData.i);
+}
+addEventListener('pointerdown',e=>{
+  if(e.target.closest('#ui')&&e.target!==$('ui'))return;
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});down={x:e.clientX,y:e.clientY,t:Date.now(),moved:false};if(ptr.size===2)pinch0=pinchInfo();
+});
+addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(ptr.size===1){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)down.moved=true;drag1(dx,dy)}
+  p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===2){if(down)down.moved=true;const n=pinchInfo();if(pinch0)drag2(n.d/pinch0.d,n.a-pinch0.a);pinch0=n}
+});
+const up=e=>{if(ptr.size===1&&down&&!down.moved&&Date.now()-down.t<450&&!(e.target.closest('#ui')&&e.target!==$('ui')))tap(e.clientX,e.clientY);ptr.delete(e.pointerId);pinch0=null;if(!ptr.size)down=null};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('wheel',e=>{if(mode==='3d')orb.d=clamp(orb.d+e.deltaY*.01,6,28)},{passive:true});
+
+/* ============ BUCLE ANIMACIÓN ============ */
+function stepFrame(now,dt){
+  const t=now/1000;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],k=Math.min(1,(now-w.t0)/w.ms);w.fn(k);if(k>=1){tweens.splice(i,1);w.res()}}
+  anim.forEach(f=>f(t,dt));
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.v.y-=6.5*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=dt*9;f.m.rotation.z+=dt*6;f.life-=dt;if(f.life<=0){root.remove(f.m);fx.splice(i,1)}}
+  if(G.players.length&&G.phase!=='over'&&cur().alive){
+    const k=cur().tok.position;
+    ring.visible=true;ring.position.set(k.x,.098,k.z);ring.scale.setScalar(1+Math.sin(t*5)*.12);
+    ptrArrow.visible=true;ptrArrow.position.set(k.x,.62+Math.sin(t*4)*.07,k.z);ptrArrow.rotation.y=t*2;
+  }else{ring.visible=false;ptrArrow.visible=false}
+}
+
+let last=performance.now();
+renderer.setAnimationLoop((ts,frame)=>{
+  if(mode==='marker')return;
+  const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+  stepFrame(now,dt);
+
+  const sc=root.scale.x;
+  sun.position.set(root.position.x+6*sc,root.position.y+12*sc,root.position.z+7*sc);
+  sun.target.position.copy(root.position);sun.target.updateMatrixWorld();
+  const sd=7.0*sc;
+  if(Math.abs(sun.shadow.camera.right-sd)>0.01){sun.shadow.camera.left=-sd;sun.shadow.camera.right=sd;sun.shadow.camera.top=sd;sun.shadow.camera.bottom=-sd;sun.shadow.camera.near=1*sc;sun.shadow.camera.far=32*sc;sun.shadow.camera.updateProjectionMatrix()}
+
+  if(mode==='3d')apply3D(dt);
+  else if(mode==='cam')applyGyro();
+  else if(mode==='xr'&&frame&&hitSource&&!placed){
+    const hr=frame.getHitTestResults(hitSource);
+    if(hr.length){const pose=hr[0].getPose(renderer.xr.getReferenceSpace());if(pose){reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix)}}
+    else reticle.visible=false;
+  }
+  renderer.render(scene,camera);
+});
+
+/* ============ INICIO: LOCAL U ONLINE ============ */
+$('boot').dataset.ok='1';$('boot').style.display='none';
+
+const limpia=s=>s.replace(/[<>&"'`]/g,'').trim().slice(0,14);
+function pedirAlumno(i, allowBot=true, title=null){
+  return new Promise(res=>{
+    const m=$('modal');
+    m.innerHTML=`<div class="box"><h3>${title||`🎓 Matrícula · Jugador ${i+1}`}</h3>
+      <input id="alu-n" class="inp" maxlength="14" placeholder="Tu nombre" value="${NAMES[i]||'Alumno'}">
+      ${allowBot?`<div class="bot-toggle"><label><input type="radio" name="tipo" value="0" checked><span>👤 Humano</span></label><label><input type="radio" name="tipo" value="1"><span>🤖 Bot IA</span></label></div>`:''}
+      <select id="alu-c" class="inp"><option value="">— Elige tu ciclo oficial de La Mercè —</option>${NIVELES.map(nv=>`<optgroup label="${NV_LABEL[nv]}">${CICLOS[nv].map(c=>`<option>${c.n}</option>`).join('')}</optgroup>`).join('')}</select>
+      <div class="pas" id="alu-p">Elige un ciclo real para desbloquear tu rol y habilidad pasiva.</div>
+      <button class="b" id="alu-ok" disabled style="width:100%">Confirmar matrícula</button></div>`;
+    m.style.display='flex';
+    const n=$('alu-n'),c=$('alu-c'),ok=$('alu-ok');
+    c.onchange=()=>{SFX.click();const f=infoCiclo(c.value);ok.disabled=!f;$('alu-p').innerHTML=f?`<b>${f.nivel}</b> · ${RAMAS[f.rama].ico} <b>${RAMAS[f.rama].rol}</b><br>⭐ <b>${RAMAS[f.rama].hab}:</b> ${RAMAS[f.rama].d}`:'Elige un ciclo para ver tu rol.'};
+    ok.onclick=()=>{SFX.buy();const isBot=allowBot?(m.querySelector('input[name="tipo"]:checked').value==='1'):false;m.style.display='none';res({nombre:limpia(n.value)||NAMES[i]||'Alumno',ciclo:c.value,isBot})};
+  });
+}
+
+function addPlayerObj(id,nombre,ciclo,isBot=false){
+  const p={id,name:nombre,isBot,color:COLORS[id],money:1500,pos:0,inJail:false,jailTurns:0,jailFree:0,alive:true};
+  asignarCiclo(p,ciclo);makeToken(p);G.players.push(p);teleport(p,0);return p;
+}
+
+async function startOnlineHost(){
+  const hostProfile=await pedirAlumno(0,false,'🌐 Crear Sala · Tu Matrícula');
+  const code=String(Math.floor(1000+Math.random()*9000));
+  NET.active=true;NET.isHost=true;NET.myId=0;NET.room=code;
+  NET.tHost=`lamerce_v4_${code}_host`;
+  NET.tAll=`lamerce_v4_${code}_all`;
+  addPlayerObj(0,hostProfile.nombre,hostProfile.ciclo,false);
+
+  let stKind='wait', stMsg='Conectando al servidor online…';
+  const m=$('modal');
+  const renderLobby=()=>{
+    const url=location.href.split('?')[0]+'?sala='+code;
+    const stIcon=stKind==='ok'?'🟢':stKind==='err'?'🔴':'🟡';
+    m.innerHTML=`<div class="box"><h3>🌐 Sala Online</h3>
+      <div class="net-status ${stKind==='ok'?'ok':stKind==='err'?'err':''}">${stIcon} ${stMsg}</div>
+      <p style="font-size:12px;color:#555">Comparte este código o enlace con tus compañeros:</p>
+      <div class="room-code">${code}</div>
+      <button class="b teal" id="lb-copy" style="width:100%;margin-bottom:8px">📋 Copiar enlace de invitación</button>
+      <div class="lobby-list"><b>Alumnos conectados (${G.players.length}/4):</b><br>${G.players.map(p=>`• ${RAMAS[p.rama].ico} <b>${p.name}</b> ${p.isBot?'🤖':''} (${p.nivel})`).join('<br>')}</div>
+      <div class="mb">
+        ${G.players.length<4?'<button class="b sec" id="lb-bot">+ Añadir Bot IA</button>':''}
+        <button class="b" id="lb-start" ${G.players.length<2?'disabled':''}>🚀 Empezar partida</button>
+      </div></div>`;
+    m.style.display='flex';
+    $('lb-copy').onclick=()=>{navigator.clipboard?.writeText(url);toast('¡Enlace copiado!',2500)};
+    if($('lb-bot'))$('lb-bot').onclick=()=>{
+      const idx=G.players.length;if(idx>=4)return;
+      const allC=NIVELES.flatMap(n=>CICLOS[n]);const rc=allC[Math.floor(Math.random()*allC.length)].n;
+      addPlayerObj(idx,'Bot '+(idx+1),rc,true);renderLobby();syncState();
+    };
+    $('lb-start').onclick=()=>{
+      m.style.display='none';G.phase='roll';log('🌐 ¡Partida online iniciada en La Mercè!');ui();syncState();
+      if(cur().isBot)setTimeout(runBotTurn,800);
+    };
+  };
+  renderLobby();
+
+  connectNetwork([NET.tHost],
+    ()=>{},
+    async(topic,msg)=>{
+      if(topic!==NET.tHost)return;
+      if(msg.type==='JOIN'){
+        if(NET.clientMap[msg.cid]!==undefined){
+          const eid=NET.clientMap[msg.cid];
+          pubAll({type:'WELCOME',cid:msg.cid,myId:eid,room:code,state:serializeState()});
+          return;
+        }
+        if(G.phase!=='init'||G.players.length>=4){pubAll({type:'ERR',cid:msg.cid,msg:'La sala está llena o ya empezó'});return}
+        const id=G.players.length;NET.clientMap[msg.cid]=id;
+        addPlayerObj(id,limpia(msg.nombre)||NAMES[id],msg.ciclo,false);
+        SFX.coin();toast(`✅ ${G.players[id].name} se unió a la sala`,2400);
+        pubAll({type:'WELCOME',cid:msg.cid,myId:id,room:code,state:serializeState()});
+        syncState();if(G.phase==='init')renderLobby();
+      }else if(msg.type==='ANS'){
+        const fn=NET.pending[msg.reqId];if(fn){delete NET.pending[msg.reqId];fn(msg.idx)}
+      }else if(msg.type==='ACT'){
+        if(msg.playerId!==G.cur)return;
+        if(msg.act==='roll')doRoll();
+        else if(msg.act==='buy')doBuy(cur());
+        else if(msg.act==='end')doEndOrAuction();
+        else if(msg.act==='jail')doJailExit(cur());
+        else if(msg.act==='skill')usarHabilidadActiva(cur());
+        else if(msg.act==='props')manage(cur());
+        else if(msg.act==='bag')abrirMochila(cur());
+        else if(msg.act==='tradeOffer')executeTradeOffer(cur(),msg.data);
+      }
+    },
+    (kind,text)=>{stKind=kind;stMsg=text;if(G.phase==='init')renderLobby()}
+  );
+}
+
+async function startOnlineJoin(prefill=''){
+  const m=$('modal');
+  const code=await new Promise(res=>{
+    m.innerHTML=`<div class="box"><h3>🔗 Unirse a Sala Online</h3>
+      <input id="jn-code" class="inp" maxlength="6" placeholder="Código de 4 dígitos" value="${prefill}" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:5px">
+      <div class="mb"><button class="b" id="jn-ok">Continuar</button><button class="b sec" id="jn-bk">Volver</button></div></div>`;
+    m.style.display='flex';
+    $('jn-ok').onclick=()=>{m.style.display='none';res($('jn-code').value.trim())};
+    $('jn-bk').onclick=()=>{m.style.display='none';res(null)};
+  });
+  if(!code)return startMenu();
+  const prof=await pedirAlumno(1,false,'🔗 Sala '+code+' · Tu Matrícula');
+
+  NET.active=true;NET.isHost=false;NET.room=code;
+  NET.tHost=`lamerce_v4_${code}_host`;
+  NET.tAll=`lamerce_v4_${code}_all`;
+  let joined=false, retryTimer=null;
+
+  const showJoinModal=(kind,txt,retryBtn=false)=>{
+    const ic=kind==='ok'?'🟢':kind==='err'?'🔴':'🟡';
+    m.innerHTML=`<div class="box"><h3>🔗 Conectando a Sala ${code}</h3>
+      <div class="net-status ${kind==='ok'?'ok':kind==='err'?'err':''}">${ic} ${txt}</div>
+      <p style="font-size:12.5px;color:#555">${kind==='ok'?'Ya estás dentro. Esperando a que el anfitrión pulse Empezar partida…':'Buscando la sala del anfitrión…'}</p>
+      <div class="mb">${retryBtn?'<button class="b" id="jn-retry">Reintentar</button>':''}<button class="b sec" id="jn-cancel">Salir</button></div></div>`;
+    m.style.display='flex';
+    if($('jn-retry'))$('jn-retry').onclick=()=>location.reload();
+    $('jn-cancel').onclick=()=>location.reload();
+  };
+  showJoinModal('wait','Conectando al servidor online…');
+
+  connectNetwork([NET.tAll],
+    ()=>{
+      const sendJoin=()=>pubHost({type:'JOIN',cid:NET.cid,nombre:prof.nombre,ciclo:prof.ciclo});
+      sendJoin();
+      let tries=0;
+      retryTimer=setInterval(()=>{
+        if(joined){clearInterval(retryTimer);return}
+        tries++;
+        if(tries>=5){clearInterval(retryTimer);showJoinModal('err',`No respondió la sala ${code}. Revisa el código o si el anfitrión la tiene abierta.`,true);return}
+        sendJoin();
+      },2000);
+    },
+    async(topic,msg)=>{
+      if(topic!==NET.tAll)return;
+      if(msg.type==='ERR'&&msg.cid===NET.cid){clearInterval(retryTimer);showJoinModal('err',msg.msg,true);return}
+      if(msg.type==='WELCOME'&&msg.cid===NET.cid){
+        joined=true;clearInterval(retryTimer);NET.myId=msg.myId;
+        applyRemoteState(msg.state);
+        if(G.phase==='init')showJoinModal('ok',`¡Conectado como ${prof.nombre}!`);
+        else m.style.display='none';
+      }else if(msg.type==='STATE'){
+        if(joined){
+          if(msg.data.phase!=='init'&&m.style.display==='flex'&&m.textContent.includes('Conectado'))m.style.display='none';
+          applyRemoteState(msg.data);
+        }
+      }else if(msg.type==='FX'&&joined){
+        if(msg.kind==='dice')rollDice(msg.r);
+        else if(msg.kind==='sfx'&&SFX[msg.name])SFX[msg.name]();
+        else if(msg.kind==='toast')toast(msg.msg,2400);
+        else if(msg.kind==='float'&&G.players[msg.pid])floatText(msg.txt,msg.col,G.players[msg.pid].tok.position);
+        else if(msg.kind==='win'){burst(0,0,140,['#ffd200','#e6007e','#00d4c8'],5.5,.6);await modal(`<h3>👑 ¡${msg.name} se gradúa con Matrícula d'Honor!</h3><p>${msg.ciclo} · €${msg.money}</p>`,['🔄 Nueva partida']);location.reload()}
+      }else if(msg.type==='ASK'&&joined&&msg.targetId===NET.myId){
+        const idx=await modal(msg.html,msg.opts);
+        pubHost({type:'ANS',reqId:msg.reqId,idx});
+      }
+    },
+    (kind,text)=>{if(!joined)showJoinModal(kind,text,kind==='err')}
+  );
+}
+
+async function startLocal(){
+  const r=await modal('<h3>🎮 Partida Local / Bots</h3><p>¿Cuántos alumnos juegan?</p>',['2 jugadores','3 jugadores','4 jugadores']);
+  for(let i=0;i<r+2;i++){const a=await pedirAlumno(i,true);addPlayerObj(i,a.nombre,a.ciclo,a.isBot)}
+  G.phase='roll';log('🎓 ¡Comienza el curso en l\'Institut Mare de Déu de la Mercè!');ui();
+  if(cur().isBot)setTimeout(runBotTurn,800);
+}
+
+function startMenu(){
+  const qSala=new URLSearchParams(location.search).get('sala');
+  if(qSala)return startOnlineJoin(qSala);
+  modal('<h3>🎓 LA MERCÈ MONOPOLY</h3><p><b>Institut Mare de Déu de la Mercè · Roleplay & AR</b></p><p style="font-size:12px;color:#555">Carrer dels Motors, 122-130 · Barcelona</p>',
+    ['🎮 Partida Local / Bots IA','🌐 Crear Sala Online (Host)','🔗 Unirse a Sala Online','📖 Tutorial: ¿Cómo se juega?']
+  ).then(async r=>{
+    if(r===0)startLocal();
+    else if(r===1)startOnlineHost();
+    else if(r===2)startOnlineJoin();
+    else{await showTutorial(0);startMenu()}
+  });
+}
+startMenu();
+</script>
+</body>
+</html>
